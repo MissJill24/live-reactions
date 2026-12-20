@@ -109,6 +109,26 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 .list select{min-height:40px;font-size:14px}
 #pauseBtn[aria-pressed="true"]{background:var(--pink);color:var(--on);border-color:var(--edge)}
 .pill.paused{background:var(--pink);color:var(--on);border-color:var(--pink)}
+.pill.part{background:var(--lemon);color:var(--on);border-color:var(--lemon);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cam.hiddenOut canvas{opacity:.25}
+.star{color:var(--muted)}
+.star[aria-pressed="true"]{color:var(--lemon)}
+:root[data-theme="light"] .star[aria-pressed="true"]{color:#8A6D00}
+.star svg{display:block}
+.fxList li{grid-template-columns:44px minmax(0,1fr) 44px 172px!important}
+.sList li{grid-template-columns:44px minmax(0,1fr) 44px auto!important}
+.parts{display:flex;flex-wrap:wrap;gap:8px}
+.parts button[aria-pressed="true"]{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.shCard{background:var(--raised);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.trig{display:flex;flex-wrap:wrap;gap:6px}
+.trig button{min-height:40px;font-size:14px;padding:0 12px;background:transparent;border-color:var(--line)}
+.trig button[aria-pressed="true"]{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.trig button[aria-pressed="true"]::before{content:'\2713 '}
+.trig small{opacity:.75;font-weight:400}
+.onAir{font:800 22px/1.2 var(--display);margin:0}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:14px}
+.deck code{font:13px var(--nums);background:var(--raised);border-radius:8px;padding:2px 6px}
+.deck .k{color:var(--muted)}
 button.link{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--cyanT);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .renIn{min-height:36px!important;font-size:15px!important}
 .grip{width:32px;min-height:44px;padding:0;border:0;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:12px}
@@ -182,6 +202,7 @@ button.icon{padding:0;font-size:24px;line-height:1}
   <header class="top">
     <div class="brand"><span class="np-wordmark" role="img" aria-label="Miss Jill">m<span class="np-d d1">&#305;</span>ss <b><span class="np-d d2">&#567;</span><span class="np-d d3">&#305;</span>ll</b></span><span class="prod">Live reactions</span></div>
     <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="shows" aria-selected="false">Shows</button>
       <button role="tab" data-tab="gestures" aria-selected="true">Gestures</button>
       <button role="tab" data-tab="moves" aria-selected="false">My moves</button>
       <button role="tab" data-tab="reactions" aria-selected="false">Reactions</button>
@@ -195,6 +216,22 @@ button.icon{padding:0;font-size:24px;line-height:1}
 
   <main class="main">
     <aside class="side card" aria-label="Reaction settings">
+      <div class="pane" data-pane="shows" role="tabpanel" hidden>
+        <section>
+          <h2>On air</h2>
+          <label>Show<select id="shSel"></select></label>
+          <div id="shNow" class="stack"></div>
+        </section>
+        <section>
+          <h2>Your shows</h2>
+          <p class="muted">A show picks which gestures and moves are on. Add parts (Part 1, Part 2...) when you want different ones on as the stream goes. Always on plays in every part.</p>
+          <ul class="list" id="shList"></ul>
+          <div class="row"><button class="small" id="shNew">+ New show</button></div>
+        </section>
+        <section id="shEd" hidden></section>
+        <p class="muted">Move between parts with Stream Deck or the keyboard. See <button class="link" data-gotab="setup">Set up</button>.</p>
+      </div>
+
       <div class="pane" data-pane="gestures" role="tabpanel">
         <section>
           <h2>Gestures</h2>
@@ -282,6 +319,11 @@ button.icon{padding:0;font-size:24px;line-height:1}
       </div>
 
       <div class="pane" data-pane="setup" role="tabpanel" hidden>
+        <section id="deckBox">
+          <h2>Stream Deck and shortcuts</h2>
+          <div id="deckLinks"></div>
+          <div class="deck" id="deckKeys"></div>
+        </section>
         <section id="setupHosted" hidden>
           <h2>Add it to your stream</h2>
           <ol>
@@ -465,11 +507,17 @@ S.map = Object.assign(defaults().map, S.map || {});
   if (Array.isArray(S.custom)) for (const c of S.custom) if (!EFFECTS[c.effect]) c.effect = 'stars'; }
 if (!Array.isArray(S.off)) S.off = [];
 if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {};
+if (!Array.isArray(S.star)) S.star = [];
+if (!Array.isArray(S.sstar)) S.sstar = [];
+if (!Array.isArray(S.shows)) S.shows = [];
+for (const sh of S.shows) { if (!Array.isArray(sh.always)) sh.always = []; if (!Array.isArray(sh.parts)) sh.parts = []; }
+if (!S.shows.some(sh => sh.id===S.showId)) { S.showId = ''; S.partIx = 0; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opt = (k, label, sel) => `<option value="${k}"${k===sel?' selected':''}>${esc(label)}</option>`;
-const fxOptions = sel => opt('none','Nothing',sel) + (S.myFx.length ? `<optgroup label="Your reactions">${S.myFx.map(x=>opt('x:'+x.id, x.where==='full'?`${x.name} (full)`:x.name, sel)).join('')}</optgroup>` : '') + FX_GROUPS.map(([g,list]) => `<optgroup label="${g}">${list.map(([k,l,,w])=>opt(k,w==='full'?`${l} (full)`:l,sel)).join('')}</optgroup>`).join('');
+const fxOptions = sel => opt('none','Nothing',sel) + (S.star.filter(k=>EFFECTS[k]).length ? `<optgroup label="Favorites">${S.star.filter(k=>EFFECTS[k]).map(k=>opt(k, EFFECTS[k].label, sel)).join('')}</optgroup>` : '') + (S.myFx.length ? `<optgroup label="Your reactions">${S.myFx.map(x=>opt('x:'+x.id, x.where==='full'?`${x.name} (full)`:x.name, sel)).join('')}</optgroup>` : '') + FX_GROUPS.map(([g,list]) => `<optgroup label="${g}">${list.map(([k,l,,w])=>opt(k,w==='full'?`${l} (full)`:l,sel)).join('')}</optgroup>`).join('');
 const sndOptions = sel => opt('auto','Matching sound',sel) + opt('none','No sound',sel)
+  + (S.sstar.filter(k=>sndName(k)!=='No sound' && sndName(k)!=='Missing sound').length ? `<optgroup label="Favorites">${S.sstar.filter(k=>sndName(k)!=='No sound' && sndName(k)!=='Missing sound').map(k=>opt(k, sndName(k), sel)).join('')}</optgroup>` : '')
   + (Object.keys(USND).length ? `<optgroup label="Your sounds">${Object.entries(USND).map(([k,u])=>opt('u:'+k,u.name,sel)).join('')}</optgroup>` : '')
   + SND_GROUPS.map(([g,l]) => `<optgroup label="${g}">${l.map(([k,lb])=>opt(k,lb,sel)).join('')}</optgroup>`).join('');
 const fxSnd = effect => { const v = S.fxSnd?.[effect]; return v && (SND[v] || v==='none' || USND[v.slice(2)]) ? v : (EFFECTS[effect]?.snd || 'none'); };
@@ -483,7 +531,9 @@ function renderStatus(){
     : camState==='loading' ? '<span class="pill"><span class="loading"><i></i><i></i><i></i></span>Starting</span>'
     : camState==='err' ? '<span class="pill err">Camera off</span>' : '<span class="pill">Camera off</span>';
   const link = !LOCAL ? '' : sendState==='ok' ? `<span class="pill on">Reaching ${DEST}</span>` : sendState==='err' ? `<span class="pill err">Not reaching ${DEST}</span>` : '<span class="pill">Press a test button</span>';
-  $('status').innerHTML = (S.paused ? '<span class="pill paused">Paused</span>' : '') + cam + link;
+  const sh = curShow(), pt = sh && sh.parts.length ? sh.parts[S.partIx] : null;
+  $('status').innerHTML = (S.paused ? '<span class="pill paused">Paused</span>' : '') + (S.hidden ? '<span class="pill paused">Hidden from stream</span>' : '') + (!S.sound ? '<span class="pill">Sound off</span>' : '') + (sh ? `<span class="pill part">${esc(pt ? `Part ${S.partIx+1}: ${pt.name}` : sh.name)}</span>` : '') + cam + link;
+  $('cam').classList.toggle('hiddenOut', !!S.hidden);
   $('pauseBtn').textContent = S.paused ? 'Resume' : 'Pause'; $('pauseBtn').setAttribute('aria-pressed', S.paused ? 'true' : 'false');
   $('gestNow').innerHTML = lastGesture ? `<span class="muted">Last gesture</span><span class="pill gest">${esc(lastGesture)}</span>` : '<span class="muted">Show a gesture to the camera.</span>';
 }
@@ -520,6 +570,7 @@ function renderCustom(){
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
     <select aria-label="Sound for ${esc(c.name)}" data-csmap="${c.id}">${sndOptions(c.snd||'auto')}</select></span></li>`).join('')
     : '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">Nothing here yet. Record your first pose or movement below.</span></li>';
+  if (typeof shEdit !== 'undefined') renderShows();
 }
 const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>';
 const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -527,8 +578,9 @@ const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 function renderTryAll(){
   const bgSel = e => { const b = S.bg[e] || {}; return `<select aria-label="Background under ${esc(EFFECTS[e]?.label||'')}" title="Background under it" data-bgc="${esc(e)}">${BG_COLORS.map(([c,l]) => opt(c, c ? l : 'No background', b.a>0 ? b.c : '')).join('')}</select>`; };
   const bgAmt = e => { const b = S.bg[e]; return b && b.a>0 ? `<label class="bgA">Strength <input type="range" min="0.1" max="0.9" step="0.05" value="${b.a}" data-bga="${esc(e)}" aria-label="Background strength"><span class="num">${Math.round(b.a*100)}%</span></label>` : ''; };
-  const row = (k, l, w) => `<li data-fx="${esc(k)}"><button class="small icon" data-try="${esc(k)}" aria-label="Play ${esc(l)}">${playIcon}</button><span class="nm">${esc(l)}${w==='full'?' <span class="tag">Full</span>':''}</span>${bgSel(k)}${bgAmt(k)}</li>`;
-  $('tryAll').innerHTML = FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><ul class="list fxList">${list.map(([k,l,,w]) => row(k, l, w)).join('')}</ul></div>`).join('');
+  const row = (k, l, w) => `<li data-fx="${esc(k)}"><button class="small icon" data-try="${esc(k)}" aria-label="Play ${esc(l)}">${playIcon}</button><span class="nm">${esc(l)}${w==='full'?' <span class="tag">Full</span>':''}</span>${starBtn(k, l)}${bgSel(k)}${bgAmt(k)}</li>`;
+  const fav = S.star.filter(k => EFFECTS[k] && !k.startsWith('x:'));
+  $('tryAll').innerHTML = (fav.length ? `<div><h3>Favorites</h3><ul class="list fxList">${fav.map(k => row(k, EFFECTS[k].label, EFFECTS[k].where)).join('')}</ul></div>` : '') + FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><ul class="list fxList">${list.map(([k,l,,w]) => row(k, l, w)).join('')}</ul></div>`).join('');
   $('myList').className = 'list myList';
   $('myList').innerHTML = S.myFx.map(x => `<li data-fx="x:${x.id}"><button class="small icon" data-try="x:${x.id}" aria-label="Play ${esc(x.name)}">${playIcon}</button>
     <span class="nm">${esc(x.name)}<small>${x.kind==='video'?'Video':'Picture'} · <button class="link" data-xren="${x.id}">Rename</button></small></span>
@@ -587,6 +639,8 @@ document.addEventListener('click', e => {
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') done(true); if (e.key==='Escape') done(false); });
     inp.addEventListener('blur', () => done(true), { once:true });
   }
+  if (b.dataset.gotab) showTab(b.dataset.gotab);
+  if (b.dataset.star) { const k = b.dataset.star, i = S.star.indexOf(k); if (i<0) S.star.push(k); else S.star.splice(i,1); save(); renderTryAll(); renderGestures(); renderCustom(); syncControls(); renderShows(); }
   if (b.dataset.gback) { S.off = []; save(); renderGestures(); }
   if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
 });
@@ -635,7 +689,7 @@ addEventListener('keydown', e => {
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, star:S.star, sstar:S.sstar, shows:S.shows, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -777,7 +831,7 @@ function dist(a, b, flip){
 }
 function bestCustom(f){
   let best = null;
-  for (const c of S.custom) if (!c.two && !c.m) for (const smp of c.samples) {
+  for (const c of S.custom) if (!c.two && !c.m && isOn(c.id)) for (const smp of c.samples) {
     const d = Math.min(dist(f, smp, false), dist(f, smp, true));
     if (!best || d < best.d) best = { c, d };
   }
@@ -790,7 +844,7 @@ let faceMiss = '', lastFire = 0, lastVideoTime = -1, recording = null;
 
 function consider(key, label, effect, pos, now, seen, sndChoice, instant){
   seen.add(key);
-  if (S.paused) return;
+  if (S.paused || !isOn(key)) return;
   const c = S.custom.find(x => x.id===key);
   if (c && c.faceV && !faceOk(c)) { faceMiss = c.name; return; }
   since[key] ??= now;
@@ -913,7 +967,7 @@ function moving(now){
 // Both hands must match their own half of the pose. Hands are compared left to right, and also swapped.
 function bestTwo(fa, fb){
   let best = null;
-  for (const c of S.custom) if (c.two) for (const [sa, sb] of c.samples) {
+  for (const c of S.custom) if (c.two && isOn(c.id)) for (const [sa, sb] of c.samples) {
     const d = Math.min(Math.max(pairD(fa, sa), pairD(fb, sb)), Math.max(pairD(fa, sb), pairD(fb, sa)));
     if (!best || d < best.d) best = { c, d };
   }
@@ -967,7 +1021,7 @@ function loop(){
       lastMove = now;
       let bm = null;
       // Compare each movement to its own limit, so hand and finger movements rank fairly.
-      for (const c of S.custom) if (c.m) for (const t of [c, ...(c.more||[])]) { const tk = t===c ? c : Object.assign({}, c, t); const d = (c.fing ? fingerDist(tk, now) : c.two ? moveDist2(tk, now) : moveDist(tk, now)) / limitOf(c); if (!bm || d < bm.d) bm = { c, d }; }
+      for (const c of S.custom) if (c.m && isOn(c.id)) for (const t of [c, ...(c.more||[])]) { const tk = t===c ? c : Object.assign({}, c, t); const d = (c.fing ? fingerDist(tk, now) : c.two ? moveDist2(tk, now) : moveDist(tk, now)) / limitOf(c); if (!bm || d < bm.d) bm = { c, d }; }
       if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < 1 ? 'match' : bm.d < 1.5 ? 'almost' : 'no match'})`;
       if (bm && bm.d < 1) { const at = bm.c.two && hands.length >= 2 ? { x:(hands[0].pos.x+hands[1].pos.x)/2, y:(hands[0].pos.y+hands[1].pos.y)/2 } : h.pos; consider(bm.c.id, bm.c.name, bm.c.effect, at, now, seen, bm.c.snd, true); trail = []; trail2 = []; }
       else if (bm) seen.add(bm.c.id);
@@ -1165,7 +1219,7 @@ function fire(effect, pos, sndChoice){
   play(effect, pos, ex);
   // On the camera page, sound plays on the stream. "Also play sounds here" lets you hear it too.
   if (snd!=='none' && (!LOCAL || S.hearHere)) sfx(snd, S.vol);
-  if (LOCAL && !OVERLAY) send({ effect, pos: pos || null, snd, vol: S.vol, size: S.size, bg: ex.bg, x: ex.x });
+  if (LOCAL && !OVERLAY && !S.hidden) send({ effect, pos: pos || null, snd, vol: S.vol, size: S.size, bg: ex.bg, x: ex.x });
 }
 // Chrome and Ecamm meet on a free public message relay (MQTT over WebSocket) on a private channel.
 // Two relays are used at once so one being down does not stop reactions.
@@ -1185,8 +1239,9 @@ async function relayConnect(onMsg, onReady){
   let readied = false;
   clients = BROKERS.map(url => {
     const c = mqtt.connect(url, { reconnectPeriod:2000, connectTimeout:8000, clean:true });
-    c.on('connect', () => { c.subscribe(CHANNEL); if (OVERLAY) { c.subscribe(CHANNEL + '/s/#'); c.subscribe(CHANNEL + '/x'); } if (LOCAL) { pubSounds(c); pubMyFx(c); } if (!readied) { readied = true; onReady?.(); } });
+    c.on('connect', () => { c.subscribe(CHANNEL); if (OVERLAY) { c.subscribe(CHANNEL + '/s/#'); c.subscribe(CHANNEL + '/x'); c.subscribe(CHANNEL + '/st'); } if (LOCAL) { pubSounds(c); pubMyFx(c); c.publish(CHANNEL + '/st', JSON.stringify({ hidden: !!S.hidden }), { retain:true }); } if (!readied) { readied = true; onReady?.(); } });
     c.on('message', (t, m) => {
+      if (t === CHANNEL + '/st') { if (OVERLAY) try { OVHIDDEN = !!JSON.parse(m.toString() || '{}').hidden; if (OVHIDDEN) { parts = []; stickers = []; } } catch {} return; }
       if (t === CHANNEL + '/x') { if (OVERLAY) try { for (const u of JSON.parse(m.toString() || '[]')) if (okUrl(u)) media(u, /\.webm$/i.test(u) ? 'video' : 'image'); } catch {} return; }
       if (t !== CHANNEL) { if (OVERLAY) gotSoundPart(t, m); return; }
       try { const d = JSON.parse(m.toString()); if (!d.id || seen.has(d.id)) return; seen.add(d.id); if (seen.size > 200) seen = new Set(); onMsg(d); } catch {}
@@ -1209,6 +1264,7 @@ function pubSounds(c){ for (const id in USND) pubSound(c, id); }
 function pubMyFx(c){ c.publish(CHANNEL + '/x', JSON.stringify(S.myFx.map(x => x.url)), { retain:true }); }
 const pubMyFxAll = () => { for (const c of clients) if (c.connected) pubMyFx(c); };
 const URX = {};
+let OVHIDDEN = false;
 function gotSoundPart(t, m){
   const p = t.slice(CHANNEL.length+3).split('/'); if (p.length !== 2 || !/^[a-z0-9]{4,20}$/.test(p[0])) return;
   const [id, part] = p, r = URX[id] = URX[id] || { parts:{} };
@@ -1664,6 +1720,148 @@ $('myList').addEventListener('click', async e => {
   }
 });
 
+// ---------- shows and parts ----------
+const starIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+function starBtn(k, l){ return `<button class="small icon star" data-star="${esc(k)}" aria-pressed="${S.star.includes(k)}" aria-label="Favorite ${esc(l)}" title="Favorite">${starIcon}</button>`; }
+function curShow(){ return S.shows.find(sh => sh.id===S.showId) || null; }
+function isOn(id){
+  const sh = curShow(); if (!sh) return true;
+  if (sh.always.includes(id)) return true;
+  return !!(sh.parts.length && sh.parts[S.partIx]?.on.includes(id));
+}
+// Everything that can trigger a reaction: gestures, face expressions (when face is on) and your moves.
+function trigList(){
+  const t = [];
+  for (const [id, name] of orderedGestures()) if (!S.off.includes(id)) t.push([id, name, S.map[id]]);
+  if (S.face) for (const [id, name] of FACES) if (!S.off.includes(id)) t.push([id, name, S.map[id]]);
+  for (const c of S.custom) t.push([c.id, c.name, c.effect]);
+  return t;
+}
+let shEdit = '';
+function setPart(i, why){
+  const sh = curShow(); if (!sh || !sh.parts.length) return;
+  S.partIx = Math.max(0, Math.min(sh.parts.length-1, i)); save(); renderShows(); renderStatus();
+  toast(`Part ${S.partIx+1}: ${sh.parts[S.partIx].name}`);
+}
+let toastT = 0;
+function toast(msg){ lastGesture = ''; $('gestNow').innerHTML = `<span class="pill gest">${esc(msg)}</span>`; clearTimeout(toastT); toastT = setTimeout(renderStatus, 4000); }
+const trigChips = (on, attr) => { const t = trigList(); const fav = new Set(S.star);
+  t.sort((a, b) => (fav.has(b[2])?1:0) - (fav.has(a[2])?1:0));
+  return t.length ? t.map(([id, name, fx]) => `<button data-${attr}="${esc(id)}" aria-pressed="${on.includes(id)}">${fav.has(fx)?'<span class="star" aria-hidden="true" style="color:inherit">&#9733;</span> ':''}${esc(name)} <small>${esc(EFFECTS[fx]?.label || 'Nothing')}</small></button>`).join('') : '<span class="muted">No gestures or moves yet.</span>'; };
+function renderShows(){ renderShowTop(); renderShowEd(); renderDeck(); }
+function renderShowTop(){
+  $('shSel').innerHTML = opt('', 'Everything on (no show)', S.showId) + S.shows.map(sh => opt(sh.id, sh.name, S.showId)).join('');
+  const sh = curShow(), n = trigList().length;
+  if (!sh) $('shNow').innerHTML = `<p class="muted">All ${n} gestures and moves are on. Pick a show to turn on only some.</p>`;
+  else if (!sh.parts.length) $('shNow').innerHTML = `<p class="onAir">${esc(sh.name)}</p><p class="muted">${sh.always.length} of ${n} gestures and moves are on.</p>`;
+  else { const pt = sh.parts[S.partIx] || sh.parts[0];
+    $('shNow').innerHTML = `<p class="onAir">Part ${S.partIx+1}: ${esc(pt.name)}</p>
+      <div class="row"><button class="small" data-pgo="prev" ${S.partIx===0?'disabled':''}>&#8249; Previous part</button><button class="primary" data-pgo="next" ${S.partIx>=sh.parts.length-1?'disabled':''}>Next part &#8250;</button></div>
+      <div class="parts" role="group" aria-label="Parts">${sh.parts.map((p, i) => `<button class="small" data-pgo="${i}" aria-pressed="${i===S.partIx}">${i+1}. ${esc(p.name)}</button>`).join('')}</div>
+      <p class="muted">This part: ${pt.on.length} on, plus ${sh.always.length} always on.</p>`; }
+  $('shList').innerHTML = S.shows.map(x => `<li style="grid-template-columns:minmax(0,1fr) auto 44px;padding:8px 8px 8px 16px" data-sh="${x.id}"><span class="nm">${esc(x.name)}<small>${x.parts.length ? `${x.parts.length} part${x.parts.length===1?'':'s'}` : 'No parts'} · ${x.always.length} always on</small></span>
+    <button class="small" data-shedit="${x.id}">${shEdit===x.id ? 'Close' : 'Edit'}</button><button class="small icon" data-shdel="${x.id}" aria-label="Delete ${esc(x.name)}">${xIcon}</button></li>`).join('') || '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">No shows yet. Without one, everything is on.</span></li>';
+}
+function renderShowEd(){
+  const e = S.shows.find(x => x.id===shEdit);
+  $('shEd').hidden = !e;
+  if (e) $('shEd').innerHTML = `<h2>Edit show</h2>
+    <label>Show name<input type="text" maxlength="30" data-shname="${e.id}" value="${esc(e.name)}"></label>
+    <div class="shCard"><h3>Always on</h3><p class="muted" style="margin:0">On in every part. With no parts, this is the whole show. Starred reactions are listed first.</p>
+      <div class="row"><button class="small" data-shall="a">Turn all on</button><button class="small" data-shall="f">Only favorites</button><button class="small" data-shall="n">Turn all off</button></div>
+      <div class="trig">${trigChips(e.always, 'tga')}</div></div>
+    ${e.parts.map((p, i) => `<div class="shCard" data-pi="${i}"><div class="row"><label style="flex:1">Part ${i+1} name<input type="text" maxlength="30" data-ptname="${i}" value="${esc(p.name)}"></label>
+      <button class="small icon" data-ptup="${i}" aria-label="Move part up" ${i===0?'disabled':''}>&#8593;</button><button class="small icon" data-ptdel="${i}" aria-label="Delete part ${i+1}">${xIcon}</button></div>
+      <div class="trig">${trigChips(p.on, 'tgp')}</div></div>`).join('')}
+    <div class="row"><button class="small" data-ptadd="1">+ Add a part</button><button class="primary" data-shedit="${e.id}">Done</button></div>`;
+}
+$('shSel').addEventListener('change', e => { S.showId = e.target.value; S.partIx = 0; save(); renderShows(); renderStatus(); });
+$('shNew').onclick = () => {
+  const t = trigList(), fav = t.filter(x => S.star.includes(x[2])).map(x => x[0]);
+  const sh = { id: 'sh' + Date.now().toString(36), name: `Show ${S.shows.length+1}`, always: fav.length ? fav : t.map(x => x[0]), parts: [] };
+  S.shows.push(sh); shEdit = sh.id; S.showId = sh.id; S.partIx = 0; save(); renderShows(); renderStatus();
+  const inp = document.querySelector(`[data-shname="${sh.id}"]`); inp?.focus(); inp?.select();
+};
+$('app').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, sh = S.shows.find(x => x.id===shEdit);
+  if (d.pgo) { const sh2 = curShow(); if (!sh2) return; setPart(d.pgo==='next' ? S.partIx+1 : d.pgo==='prev' ? S.partIx-1 : +d.pgo); return; }
+  if (d.shedit) { shEdit = shEdit===d.shedit ? '' : d.shedit; renderShows(); return; }
+  if (d.shdel) { const x = S.shows.find(y => y.id===d.shdel); if (!x) return; S.shows = S.shows.filter(y => y!==x); if (S.showId===x.id) { S.showId = ''; S.partIx = 0; } if (shEdit===x.id) shEdit = '';
+    save(); renderShows(); renderStatus(); $('shNow').insertAdjacentHTML('beforeend', `<p class="muted">${esc(x.name)} deleted. <button class="link" data-shundo="1">Undo</button></p>`); window.__shUndo = x; return; }
+  if (d.shundo && window.__shUndo) { S.shows.push(window.__shUndo); window.__shUndo = null; save(); renderShows(); return; }
+  if (!sh) return;
+  const tog = (arr, id) => { const i = arr.indexOf(id); if (i<0) arr.push(id); else arr.splice(i,1); };
+  if (d.tga) { tog(sh.always, d.tga); b.setAttribute('aria-pressed', sh.always.includes(d.tga)); save(); renderShowTop(); renderStatus(); return; }
+  if (d.tgp) { const i = +b.closest('[data-pi]').dataset.pi; tog(sh.parts[i].on, d.tgp); b.setAttribute('aria-pressed', sh.parts[i].on.includes(d.tgp)); save(); renderShowTop(); return; }
+  if (d.shall) { const t = trigList(); sh.always = d.shall==='a' ? t.map(x=>x[0]) : d.shall==='f' ? t.filter(x => S.star.includes(x[2])).map(x=>x[0]) : []; save(); renderShows(); return; }
+  if (d.ptadd) { sh.parts.push({ id:'p'+Date.now().toString(36), name:`Part ${sh.parts.length+1}`, on:[] }); save(); renderShows(); const ins = document.querySelectorAll('[data-ptname]'); const inp = ins[ins.length-1]; inp?.focus(); inp?.select(); return; }
+  if (d.ptdel) { sh.parts.splice(+d.ptdel, 1); if (S.partIx >= sh.parts.length) S.partIx = Math.max(0, sh.parts.length-1); save(); renderShows(); renderStatus(); return; }
+  if (d.ptup) { const i = +d.ptup; [sh.parts[i-1], sh.parts[i]] = [sh.parts[i], sh.parts[i-1]]; save(); renderShows(); return; }
+});
+$('app').addEventListener('input', e => {
+  const t = e.target, sh = S.shows.find(x => x.id===shEdit); if (!sh) return;
+  if (t.dataset.shname) { sh.name = t.value.trim() || 'My show'; save(); renderShowTop(); renderStatus(); }
+  if (t.dataset.ptname) { sh.parts[+t.dataset.ptname].name = t.value.trim() || `Part ${+t.dataset.ptname+1}`; save(); renderShowTop(); renderStatus(); }
+});
+
+// ---------- remote and keyboard commands (Stream Deck) ----------
+function relayState(){ for (const c of clients) if (c.connected) c.publish(CHANNEL + '/st', JSON.stringify({ hidden: !!S.hidden }), { retain:true }); }
+function clearNow(){ parts = []; stickers = []; }
+function doCmd(d){
+  const sh = curShow();
+  if (d==='next' || d==='prev' || d==='first' || /^\d+$/.test(d)) { if (!sh || !sh.parts.length) { toast('Pick a show with parts first'); return; } setPart(d==='next' ? S.partIx+1 : d==='prev' ? S.partIx-1 : d==='first' ? 0 : +d-1); return; }
+  if (d==='pause' || d==='resume' || d==='toggle') { S.paused = d==='pause' ? true : d==='resume' ? false : !S.paused; save(); renderStatus(); toast(S.paused ? 'Reactions paused' : 'Reactions on'); return; }
+  if (d==='mute' || d==='unmute' || d==='mutetoggle') { S.sound = d==='mute' ? false : d==='unmute' ? true : !S.sound; save(); syncControls(); renderStatus(); toast(S.sound ? 'Sounds on' : 'Sounds muted'); return; }
+  if (d==='hide' || d==='show' || d==='hidetoggle') { S.hidden = d==='hide' ? true : d==='show' ? false : !S.hidden; save(); relayState(); if (S.hidden && LOCAL) send({ cmd:'clear' }); renderStatus(); toast(S.hidden ? 'Hidden from your stream' : 'Showing on your stream'); return; }
+  if (d==='clear') { clearNow(); if (LOCAL) send({ cmd:'clear' }); toast('Cleared'); return; }
+  if (d==='face' || d==='faceon' || d==='faceoff') { S.face = d==='faceon' ? true : d==='faceoff' ? false : !S.face; save(); syncControls(); renderGestures(); renderShows(); if (S.face && camState==='on') loadFace(); toast(S.face ? 'Face tracking on' : 'Face tracking off'); return; }
+}
+const KEYS = [[']','Next part','next'],['[','Previous part','prev'],['Shift + 1 to 9','Jump to that part',''],['P','Pause or resume reactions','toggle'],['M','Mute or unmute sounds','mutetoggle'],['H','Hide or show on your stream','hidetoggle'],['C','Clear what is playing now','clear'],['F','Face tracking on or off','face']];
+addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key===']') doCmd('next'); else if (e.key==='[') doCmd('prev');
+  else if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) doCmd(e.code.slice(5));
+  else if (!e.shiftKey && (e.key==='m' || e.key==='M')) doCmd('mutetoggle');
+  else if (!e.shiftKey && (e.key==='h' || e.key==='H')) doCmd('hidetoggle');
+  else if (!e.shiftKey && (e.key==='c' || e.key==='C')) doCmd('clear');
+  else if (!e.shiftKey && (e.key==='f' || e.key==='F')) doCmd('face');
+  else return;
+  e.preventDefault();
+});
+// Stream Deck links: they reach this page through Everybody Play, even when another app is in front.
+function goLink(d){ return `${API}/api/room/${RID}/go?do=${d}&k=${XKEY}`; }
+function renderDeck(){
+  const ok = CAN_UP && XKEY;
+  $('deckLinks').innerHTML = ok ? `<ol>
+      <li>In the Stream Deck app, drag a <b>Website</b> action onto a key.</li>
+      <li>Paste one of the links below into it and tick <b>GET request in background</b> (or <b>Access in background</b>), so no browser tab opens.</li>
+      <li>Keep this page open. The key works even while another app is in front.</li></ol>
+    <p class="muted">Keep these links private: they work like your link code.</p>
+    <div class="deck">${[['next','Next part'],['prev','Previous part'],['1','Part 1'],['2','Part 2'],['3','Part 3'],['4','Part 4'],['5','Part 5'],['toggle','Pause or resume reactions'],['mutetoggle','Mute or unmute sounds'],['hidetoggle','Hide or show on your stream'],['clear','Clear what is playing now'],['face','Face tracking on or off']]
+      .map(([d, l]) => `<span>${l}</span><button class="small" data-copygo="${d}">Copy link</button>`).join('')}</div>
+    <p class="muted" id="deckMsg" aria-live="polite"></p>`
+    : `<p class="muted">Stream Deck links work on the Everybody Play copy of this page (everybodyplay.live/reactions). Here, use a <b>Hotkey</b> action with the keys below. Hotkeys only reach this page while its window is in front.</p>`;
+  $('deckKeys').innerHTML = `<span class="k" style="grid-column:1/-1">Keyboard, when this window is in front (works with Stream Deck's Hotkey action too):</span>` + KEYS.map(([k, l]) => `<span>${l}</span><code>${k}</code>`).join('');
+}
+$('deckLinks').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copygo]'); if (!b) return;
+  const u = goLink(b.dataset.copygo);
+  try { await navigator.clipboard.writeText(u); b.textContent = 'Copied!'; } catch { prompt('Copy this link', u); }
+  setTimeout(() => b.textContent = 'Copy link', 1800);
+});
+function listenDeck(){
+  if (!CAN_UP) return;
+  let ws, wait = 1000;
+  const open = () => {
+    try { ws = new WebSocket(`${API.replace(/^http/, 'ws')}/api/room/${RID}/ws?role=overlay`); } catch { return; }
+    ws.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m.type==='lrgo' && typeof m.do==='string' && Date.now() - (m.at||0) < 15000) doCmd(m.do); } catch {} };
+    ws.onopen = () => { wait = 1000; };
+    ws.onclose = () => { setTimeout(open, wait); wait = Math.min(wait*2, 20000); };
+  };
+  open();
+}
+
 // ---------- Sounds tab: hear every sound and pick it in one place ----------
 let sCat = 'all', sTgt = '';
 function sTargets(){
@@ -1698,14 +1896,19 @@ function renderSounds(keepFocus){
   const real = cur==='auto' ? fxSnd(fx) : cur;
   $('sNow').innerHTML = sTgt.startsWith('f:') ? `Plays with any gesture or move that uses this reaction and is set to Matching sound. Now: <b>${esc(cur==='auto' ? sndName(EFFECTS[fx]?.snd || 'none')+' (built in)' : sndName(cur))}</b>`
     : `Reaction: <b>${esc(EFFECTS[fx]?.label || 'Nothing')}</b>. Sound now: <b>${esc(cur==='auto' ? 'Matching sound ('+sndName(real)+')' : sndName(cur))}</b>`;
-  const cats = [['all','All'], ...(Object.keys(USND).length ? [['mine','Your sounds']] : []), ...SND_GROUPS.map(([g]) => [g, g])];
+  const cats = [['all','All'], ...(S.sstar.length ? [['fav','Favorites']] : []), ...(Object.keys(USND).length ? [['mine','Your sounds']] : []), ...SND_GROUPS.map(([g]) => [g, g])];
   if (!cats.some(c => c[0]===sCat)) sCat = 'all';
   $('sCats').innerHTML = cats.map(([k, l]) => `<button class="small" data-scat="${esc(k)}" aria-pressed="${k===sCat}">${esc(l)}</button>`).join('');
   const q = $('sFind').value.trim().toLowerCase();
   const rows = [];
-  const item = (k, label, sub, extra='') => `<li tabindex="-1" data-s="${esc(k)}" class="${k===cur?'on':''}" role="option" aria-selected="${k===cur}"><button class="small icon" data-shear="${esc(k)}" aria-label="Play ${esc(label)}" tabindex="-1">${playIcon}</button><span class="nm">${esc(label)}${sub?`<small>${sub}</small>`:''}</span><button class="small use" data-suse="${esc(k)}" tabindex="-1">${k===cur?'&#10003; Picked':'Use'}</button>${extra}</li>`;
+  const item = (k, label, sub, extra='') => `<li tabindex="-1" data-s="${esc(k)}" class="${k===cur?'on':''}" role="option" aria-selected="${k===cur}"><button class="small icon" data-shear="${esc(k)}" aria-label="Play ${esc(label)}" tabindex="-1">${playIcon}</button><span class="nm">${esc(label)}${sub?`<small>${sub}</small>`:''}</span>${k==='auto'||k==='none' ? '<span></span>' : `<button class="small icon star" data-sstar="${esc(k)}" aria-pressed="${S.sstar.includes(k)}" aria-label="Favorite ${esc(label)}" tabindex="-1">${starIcon}</button>`}<button class="small use" data-suse="${esc(k)}" tabindex="-1">${k===cur?'&#10003; Picked':'Use'}</button>${extra}</li>`;
   const hit = l => !q || l.toLowerCase().includes(q);
   if (sCat==='all' && !q) { rows.push(item('auto', 'Matching sound', esc(sTgt.startsWith('f:') ? 'The built-in sound for this reaction' : 'Changes with the reaction')), item('none', 'No sound', '')); }
+  if ((sCat==='all' || sCat==='fav') && S.sstar.length) {
+    const l = S.sstar.filter(k => sndName(k)!=='No sound' && sndName(k)!=='Missing sound' && hit(sndName(k)));
+    if (l.length) rows.push('<li class="sg" aria-hidden="true">Favorites</li>', ...l.map(k => item(k, sndName(k), k.startsWith('u:') ? 'Your sound' : esc(SND_GROUP[k]||''))));
+  }
+  if (sCat==='fav') { $('sList').innerHTML = rows.join('') || '<li class="sg">Star a sound to add it here.</li>'; return; }
   if ((sCat==='all' || sCat==='mine') && Object.keys(USND).length) {
     const l = Object.entries(USND).filter(([, u]) => hit(u.name));
     if (l.length) rows.push('<li class="sg" aria-hidden="true">Your sounds</li>', ...l.map(([id, u]) => item('u:'+id, u.name, `${u.secs ? u.secs+' s · ' : ''}<button class="link" data-uren="${id}">Rename</button> · <button class="link" data-udel="${id}">Delete</button>`)));
@@ -1743,6 +1946,7 @@ $('sList').addEventListener('click', e => {
     delete USND[id]; delete UBUF[id]; saveU(); for (const c of clients) if (c.connected) pubSound(c, id, true);
     $('sMsg').textContent = `${u.name} deleted. Anything that used it plays its matching sound now.`; renderSounds(); renderGestures(); renderCustom(); return; }
   if (t.closest('input')) return;
+  const st = t.closest('[data-sstar]'); if (st) { const k = st.dataset.sstar, i = S.sstar.indexOf(k); if (i<0) S.sstar.push(k); else S.sstar.splice(i,1); save(); renderGestures(); renderCustom(); const top = $('sList').closest('.side')?.scrollTop; renderSounds(k); if (top!=null) $('sList').closest('.side').scrollTop = top; return; }
   const use = t.closest('[data-suse]'); if (use) { sUse(use.dataset.suse); sPlay(use.dataset.suse); return; }
   const li = t.closest('li[data-s]'); if (li) { sPlay(li.dataset.s, li); li.focus({ preventScroll:true }); }
 });
@@ -1776,7 +1980,8 @@ if (/[?&]lrtest\b/.test(location.search)) window.LR = { SOUNDS, sfx, fire, get S
 // ---------- boot ----------
 S.live = false;
 if (!OVERLAY) document.body.classList.add('app');
-renderGestures(); renderCustom(); renderTryAll(); renderSounds(); syncControls(); renderStatus(); recHelp();
+renderGestures(); renderCustom(); renderTryAll(); renderSounds(); renderShows(); syncControls(); renderStatus(); recHelp();
+if (CAN_UP) xKey().then(() => { renderDeck(); listenDeck(); });
 showTab(S.tab || 'gestures'); resize();
 $('hearRow').hidden = !LOCAL;
 if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its reaction. Pick sounds in the Sounds tab, or with the sound menu under each gesture.`;
@@ -1793,7 +1998,7 @@ if (HOSTED) {
 if (OVERLAY) {
   // Ecamm side: no panel, no camera. Play what Chrome sends.
   $('app').remove(); document.body.classList.remove('app'); resize();
-  relayConnect(d => { if (EFFECTS[d.effect] || (typeof d.effect==='string' && d.effect.startsWith('x:') && d.x)) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null, d); if (typeof d.snd === 'string' && d.snd !== 'none') sfx(d.snd, d.vol); }, () => play('ready'));
+  relayConnect(d => { if (d.cmd==='clear') { parts = []; stickers = []; return; } if (OVHIDDEN) return; if (EFFECTS[d.effect] || (typeof d.effect==='string' && d.effect.startsWith('x:') && d.x)) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null, d); if (typeof d.snd === 'string' && d.snd !== 'none') sfx(d.snd, d.vol); }, () => play('ready'));
 } else {
   if (S.camOn) startCam();
   if (LOCAL) relayConnect(d => { if (pending[d.id]) { clearTimeout(pending[d.id]); delete pending[d.id]; sendState = 'ok'; renderStatus(); } });
