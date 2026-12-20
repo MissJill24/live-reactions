@@ -738,16 +738,19 @@ function loadFace(){
   return faceLoading = (async () => {
     try {
       const { mod, files } = await vision();
-      const opts = { baseOptions:{ modelAssetPath:FACE_MODEL, delegate:'GPU' }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true };
+      const opts = { baseOptions:{ modelAssetPath:FACE_MODEL, delegate: useCpu ? 'CPU' : 'GPU' }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true };
       try { faceModel = await mod.FaceLandmarker.createFromOptions(files, opts); }
       catch { opts.baseOptions.delegate = 'CPU'; faceModel = await mod.FaceLandmarker.createFromOptions(files, opts); }
     } catch { faceLoading = null; }
   })();
 }
+// Safari runs the hand model on the graphics chip badly (it loads, then every frame fails), so Safari uses the processor.
+const SAFARI = /^((?!chrome|chromium|crios|edg|android).)*safari/i.test(navigator.userAgent);
+let useCpu = SAFARI, recErrs = 0;
 async function loadModel(){
   if (recognizer) return recognizer;
   const { mod:{ GestureRecognizer }, files } = await vision();
-  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate:'GPU' }, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.4, minHandPresenceConfidence:0.4, minTrackingConfidence:0.4 };
+  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate: useCpu ? 'CPU' : 'GPU' }, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.4, minHandPresenceConfidence:0.4, minTrackingConfidence:0.4 };
   try { recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   catch { opts.baseOptions.delegate = 'CPU'; recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   return recognizer;
@@ -973,11 +976,21 @@ function bestTwo(fa, fb){
   }
   return best;
 }
+let lastStamp = 0;
 function loop(){
-  if (!recognizer || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  if (!recognizer || video.readyState < 2 || !video.videoWidth) return;
+  // Safari doesn't always move currentTime on a live camera, so only skip a repeat frame when the time really moved before.
+  if (video.currentTime && video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
-  const now = performance.now();
-  let res; try { res = recognizer.recognizeForVideo(video, now); } catch { return; }
+  const now = Math.max(performance.now(), lastStamp + 1); lastStamp = now;
+  let res;
+  try { res = recognizer.recognizeForVideo(video, now); recErrs = 0; }
+  catch (e) {
+    // If tracking keeps failing, start it again on the processor instead of the graphics chip.
+    if (++recErrs === 15 && !useCpu) { useCpu = true; try { recognizer.close?.(); } catch {} recognizer = null; faceModel = null; faceLoading = null; loadModel().then(() => { recErrs = 0; if (needFace()) loadFace(); }).catch(() => {}); }
+    if (recErrs === 60) { $('stageMsg').innerHTML = '<span style="font-size:18px;white-space:normal">Hand tracking isn\'t working in this browser. Try Chrome.</span>'; console.warn('Hand tracking failed', e); }
+    return;
+  }
   const seen = new Set();
   if (dots.width !== video.videoWidth) { dots.width = video.videoWidth; dots.height = video.videoHeight; }
   dctx.clearRect(0,0,dots.width,dots.height);
