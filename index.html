@@ -326,7 +326,7 @@ function renderGestures(){
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.m ? `Movement, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} samples`}</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.m ? `${c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} samples`}</small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -404,7 +404,7 @@ $('loadBtn').onclick = () => {
   try {
     const d = JSON.parse($('io').value);
     if (!d || typeof d!=='object' || !Array.isArray(d.custom)) throw 0;
-    d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && Array.isArray(c.pts))) && EFFECTS[c.effect]);
+    d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && (Array.isArray(c.pts) || Array.isArray(c.ptsA)))) && EFFECTS[c.effect]);
     if (!d.snd || typeof d.snd!=='object') d.snd = {};
     if (!Array.isArray(d.off)) d.off = [];
     Object.assign(S, d); save(); renderGestures(); renderCustom(); syncControls();
@@ -544,7 +544,7 @@ const pairD = (a, b) => Math.min(dist(a, b, false), dist(a, b, true));
 
 // ---------- movements ----------
 // The last few seconds of one hand: palm center (in palm-size units) and hand shape.
-let trail = [], lastMove = 0;
+let trail = [], trail2 = [], lastMove = 0;
 const K = 16;
 function resample(fr, t0, t1){
   const out = []; let j = 0;
@@ -576,6 +576,24 @@ function moveDist(c, now){
     if (e < Math.max(0.8, c.ext*0.35)) continue; // the hand has to really move
     let ds = 0; for (let i=0;i<K;i++) ds += pairD(path[i].f, c.pts[i].f);
     best = Math.min(best, dtw(path.map(p => ({ dx:p.dx/e, dy:p.dy/e })), tpl)*0.8 + (ds/K)*0.6);
+  }
+  return best;
+}
+// Two-hand movement: each hand's path is compared on its own, left hand to left, right to right.
+function moveDist2(c, now){
+  let best = Infinity;
+  const tA = c.ptsA.map(p => ({ dx:p.dx/c.ext, dy:p.dy/c.ext })), tB = c.ptsB.map(p => ({ dx:p.dx/c.ext, dy:p.dy/c.ext }));
+  for (const w of [0.6, 0.8, 1, 1.25, 1.6]) {
+    const D = c.dur*w, t0 = now - D;
+    if (!trail2.length || trail2[0].t > t0 + D*0.15) continue;
+    const fr = trail2.filter(f => f.t >= t0); if (fr.length < 5) continue;
+    const r = resample(fr, t0, now);
+    const A = toPath(r.map(f => f.a)), B = toPath(r.map(f => f.b)), e = Math.max(extent(A), extent(B));
+    if (e < Math.max(0.8, c.ext*0.35)) continue;
+    let ds = 0; for (let i=0;i<K;i++) ds += (pairD(A[i].f, c.ptsA[i].f) + pairD(B[i].f, c.ptsB[i].f))/2;
+    const n = P => P.map(p => ({ dx:p.dx/e, dy:p.dy/e }));
+    const dA = dtw(n(A), tA), dB = dtw(n(B), tB);
+    best = Math.min(best, ((dA+dB)/2*0.5 + Math.max(dA,dB)*0.5)*0.8 + (ds/K)*0.6);
   }
   return best;
 }
@@ -621,21 +639,35 @@ function loop(){
     const h = prev ? hands.reduce((a, b) => Math.hypot(pt(a).x-prev.x, pt(a).y-prev.y) <= Math.hypot(pt(b).x-prev.x, pt(b).y-prev.y) ? a : b) : hands[0];
     trail.push({ t:now, x:pt(h).x, y:pt(h).y, s:h.s*1, f:h.f });
     while (trail.length && trail[0].t < now - 4500) trail.shift();
-    if (!S.live && trail.length > 1) {
-      dctx.strokeStyle = '#FF3EA5'; dctx.lineWidth = 6; dctx.lineCap = 'round'; dctx.lineJoin = 'round'; dctx.beginPath();
-      trail.filter(f => f.t > now - 1500).forEach((f, j) => { const x = (S.mirror ? 1 - f.x/asp : f.x/asp)*dots.width, y = f.y*dots.height; j ? dctx.lineTo(x, y) : dctx.moveTo(x, y); });
+    const p2 = trail2[trail2.length-1];
+    if (p2 && now - p2.t > 700) trail2 = [];
+    if (hands.length >= 2) {
+      const [a, b] = hands, mk = h => ({ t:now, x:pt(h).x, y:pt(h).y, s:h.s*1, f:h.f });
+      trail2.push({ t:now, a:mk(a), b:mk(b) });
+    }
+    while (trail2.length && trail2[0].t < now - 4500) trail2.shift();
+    const line = (list, col) => {
+      if (list.length < 2) return;
+      dctx.strokeStyle = col; dctx.lineWidth = 6; dctx.lineCap = 'round'; dctx.lineJoin = 'round'; dctx.beginPath();
+      list.forEach((f, j) => { const x = (S.mirror ? 1 - f.x/asp : f.x/asp)*dots.width, y = f.y*dots.height; j ? dctx.lineTo(x, y) : dctx.moveTo(x, y); });
       dctx.stroke();
+    };
+    if (!S.live) {
+      const r2 = trail2.filter(f => f.t > now - 1500);
+      if (hands.length >= 2 && r2.length > 1) { line(r2.map(f => f.a), '#FF3EA5'); line(r2.map(f => f.b), '#FFE14D'); }
+      else line(trail.filter(f => f.t > now - 1500), '#FF3EA5');
     }
     if (!recording && now - lastMove > 120) {
       lastMove = now;
       let bm = null;
-      for (const c of S.custom) if (c.m) { const d = moveDist(c, now); if (!bm || d < bm.d) bm = { c, d }; }
+      for (const c of S.custom) if (c.m) { const d = c.two ? moveDist2(c, now) : moveDist(c, now); if (!bm || d < bm.d) bm = { c, d }; }
       if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < moveLimit() ? 'match' : bm.d < moveLimit()*1.5 ? 'almost' : 'no match'})`;
-      if (bm && bm.d < moveLimit()) { consider(bm.c.id, bm.c.name, bm.c.effect, h.pos, now, seen, bm.c.snd, true); trail = []; }
+      if (bm && bm.d < moveLimit()) { const at = bm.c.two && hands.length >= 2 ? { x:(hands[0].pos.x+hands[1].pos.x)/2, y:(hands[0].pos.y+hands[1].pos.y)/2 } : h.pos; consider(bm.c.id, bm.c.name, bm.c.effect, at, now, seen, bm.c.snd, true); trail = []; trail2 = []; }
       else if (bm) seen.add(bm.c.id);
     }
   }
   const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
+  if (S.custom.some(c => c.m) && moving(now)) hands.length = 0;
   if (hands.length >= 2) {
     const [a, b] = hands, mid = { x:(a.pos.x+b.pos.x)/2, y:(a.pos.y+b.pos.y)/2 };
     const bt = bestTwo(a.f, b.f);
@@ -646,7 +678,6 @@ function loop(){
       if (def && !S.off.includes(def[0])) { consider(def[0], def[1], S.map[def[0]], mid, now, seen, S.snd[def[0]]); hands.length = 0; }
     }
   }
-  if (S.custom.some(c => c.m) && moving(now)) hands.length = 0;
   for (const h of hands) {
     const bc = bestCustom(h.f);
     if (bc && !closestTxt) closestTxt = `Closest pose: ${bc.c.name} (${bc.d < S.strict ? 'match' : 'no match'})`;
@@ -666,7 +697,7 @@ function recHelp(){
   const mv = recKind()==='move';
   $('durRow').hidden = !mv;
   $('recHelp').textContent = mv
-    ? 'Do the whole movement once, like a wave or a swipe, after a 3 second countdown. Start and end on time with the countdown. It plays when you do the same movement again.'
+    ? 'Do the whole movement once, like a wave, a swipe or a dance move, after a 3 second countdown. Use one hand or both hands. A movement recorded with both hands needs both hands to play.'
     : 'Hold any pose with one hand or both hands. It records for 1 second after a 3 second countdown. A pose recorded with both hands plays only when both hands match.';
   $('recBtn').textContent = mv ? 'Record movement' : 'Record pose';
   $('poseName').placeholder = mv ? 'Big wave' : 'Rock on';
@@ -705,7 +736,21 @@ $('recBtn').onclick = async () => {
   if (mv) {
     recording = null;
     const fr = trail.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
-    if (fr.length < 8) $('recMsg').textContent = 'No hand seen. Keep your hand in view and try again.';
+    const fr2 = trail2.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
+    const r3 = n => +n.toFixed(3);
+    const pack = P => P.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:p.f.map(q=>[r3(q[0]), r3(q[1])]) }));
+    if (fr2.length >= 8 && fr2.length >= fr.length*0.6) {
+      // Both hands in view most of the time: a two-hand movement that needs both hands.
+      const r = resample(fr2, tStart, tEnd), A = toPath(r.map(f => f.a)), B = toPath(r.map(f => f.b)), e = Math.max(extent(A), extent(B));
+      if (e < 0.8) $('recMsg').textContent = 'That was almost still. Move your hands more, or record a still pose.';
+      else {
+        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, two:true, dur, ext:+e.toFixed(2), ptsA:pack(A), ptsB:pack(B), pts:[], samples:[] });
+        save(); renderCustom(); $('poseName').value = '';
+        $('recMsg').textContent = 'Two-hand movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
+        setTimeout(() => stageMsg(''), 1500);
+      }
+    }
+    else if (fr.length < 8) $('recMsg').textContent = 'No hand seen. Keep your hand in view and try again.';
     else {
       const path = toPath(resample(fr, tStart, tEnd));
       const r3 = n => +n.toFixed(3);
@@ -718,7 +763,7 @@ $('recBtn').onclick = async () => {
         setTimeout(() => stageMsg(''), 1500);
       }
     }
-    trail = [];
+    trail = []; trail2 = [];
     $('recBtn').disabled = false;
     setTimeout(() => setBig(bigWanted()), 1600);
     return;
