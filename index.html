@@ -101,11 +101,13 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 .list{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:32px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;background:var(--raised);border-radius:16px;padding:8px 8px 8px 4px;border:2px solid transparent}
 .list li.hit{border-color:var(--pink);animation:wig .6s}
+.list.dim{opacity:.55}
 .list li.dragging{border-color:var(--cyan);opacity:.85}
 .list .pair{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:-4px}
 .list .nm{font-weight:700;font-size:15px;line-height:1.2}
 .list .nm small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .list select{min-height:40px;font-size:14px}
+button.link{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--cyanT);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .grip{width:32px;min-height:44px;padding:0;border:0;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:12px}
 .grip:hover{color:var(--ink)}
 .grip:active{cursor:grabbing}
@@ -174,6 +176,12 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
           <p class="muted">Drag the handle to reorder. Keys 1 to 9 test them in this order.</p>
           <ul class="list" id="gestList"></ul>
           <button class="small" id="gestBack" data-gback="1" hidden></button>
+        </section>
+        <section>
+          <h2>Face</h2>
+          <label class="toggle"><input type="checkbox" id="face"> Watch my face for expressions</label>
+          <p class="muted">Smile is set to Nothing at first, since you smile a lot on a stream. Make the face and hold it for a moment.</p>
+          <ul class="list" id="faceList"></ul>
         </section>
       </div>
 
@@ -330,9 +338,23 @@ const GESTURES = [
   ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','fireworks'], ['Two_Victory','Two peace signs','sparkles']
 ];
 
+// Face expressions, read from the face tracker's expression scores (0 to 1). Off until "Watch my face" is on.
+const avg2 = (b, a, c) => ((b[a]||0) + (b[c]||0))/2;
+const FACES = [
+  ['Face_smile', 'Smile', 'none', b => avg2(b,'mouthSmileLeft','mouthSmileRight') > 0.6 && (b.jawOpen||0) < 0.3],
+  ['Face_laugh', 'Big laugh', 'laughs', b => avg2(b,'mouthSmileLeft','mouthSmileRight') > 0.45 && (b.jawOpen||0) > 0.35],
+  ['Face_wow', 'Mouth open in surprise', 'shocked', b => (b.jawOpen||0) > 0.5 && avg2(b,'mouthSmileLeft','mouthSmileRight') < 0.3],
+  ['Face_brows', 'Eyebrows up', 'exclaim', b => (b.browInnerUp||0) > 0.6 && avg2(b,'browOuterUpLeft','browOuterUpRight') > 0.35],
+  ['Face_wink', 'Wink', 'hearteyes', b => { const l = b.eyeBlinkLeft||0, r = b.eyeBlinkRight||0; return (l > 0.6 && r < 0.3) || (r > 0.6 && l < 0.3); }],
+  ['Face_kiss', 'Kiss face', 'kisses', b => (b.mouthPucker||0) > 0.7],
+  ['Face_frown', 'Frown', 'crying', b => avg2(b,'mouthFrownLeft','mouthFrownRight') > 0.4],
+  ['Face_angry', 'Angry eyebrows', 'steam', b => avg2(b,'browDownLeft','browDownRight') > 0.5],
+  ['Face_puff', 'Puffed cheeks', 'bubbles', b => (b.cheekPuff||0) > 0.5]
+];
+
 // ---------- settings ----------
 const KEY = 'live-reactions.v1';
-const defaults = () => ({map:Object.fromEntries(GESTURES.map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
+const defaults = () => ({face:false, map:Object.fromEntries([...GESTURES, ...FACES].map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
 let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (!S.snd || typeof S.snd!=='object') S.snd = {};
@@ -374,9 +396,17 @@ function renderGestures(){
     <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
+  const o = Array.isArray(S.gOrder) ? S.gOrder : [];
+  const faces = [...FACES].sort((a, b) => { const ia = o.indexOf(a[0]), ib = o.indexOf(b[0]); return (ia<0 ? 99+FACES.indexOf(a) : ia) - (ib<0 ? 99+FACES.indexOf(b) : ib); }).filter(f => !S.off.includes(f[0]));
+  $('faceList').innerHTML = faces.map(([id,name]) => `<li data-g="${id}">${grip(name)}<span class="nm">${name}</span>
+    <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button>
+    <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
+    <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
+    <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
+  $('faceList').classList.toggle('dim', !S.face);
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${c.m ? `${c.fing ? 'Finger movement' : c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} sample${c.samples.length===1?'':'s'}`}</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)}${c.m ? `, ${c.dur/1000} s` : ''} · ${takeCount(c)} take${takeCount(c)===1?'':'s'} · <button class="link" data-take="${c.id}">Add a take</button></small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -394,6 +424,7 @@ function syncControls(){
   $('strict').value = S.strict; $('strictV').textContent = S.strict<0.11?'strict':S.strict>0.19?'loose':'normal';
   $('size').value = S.size; $('sizeV').textContent = Math.round(S.size*100)+'%';
   $('mirror').checked = S.mirror;
+  $('face').checked = !!S.face;
   $('sound').checked = S.sound; $('hearHere').checked = S.hearHere;
   $('vol').value = S.vol; $('volV').textContent = Math.round(S.vol*100)+'%';
   $('sndBox').classList.toggle('off', !S.sound);
@@ -408,6 +439,7 @@ document.addEventListener('change', e => {
   if (t.dataset.smap) { S.snd[t.dataset.smap] = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); }
   if (t.dataset.csmap) { const c = S.custom.find(c=>c.id===t.dataset.csmap); if (c) { c.snd = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); } }
   if (t.id==='sound' || t.id==='hearHere') { S[t.id] = t.checked; save(); syncControls(); }
+  if (t.id==='face') { S.face = t.checked; save(); renderGestures(); if (S.face && camState==='on') loadFace(); }
   if (t.id==='camSel') { S.deviceId = t.value; save(); if (camState==='on') startCam(); }
   if (t.id==='mirror') { S[t.id] = t.checked; save(); syncControls(); }
 });
@@ -421,14 +453,15 @@ document.addEventListener('click', e => {
   if (b.dataset.ctest) { const c = S.custom.find(c=>c.id===b.dataset.ctest); if (c) fire(c.effect, null, c.snd); }
   if (b.dataset.try) fire(b.dataset.try);
   if (b.dataset.gdel) { S.off.push(b.dataset.gdel); save(); renderGestures(); }
+  if (b.dataset.take) addTake(b.dataset.take);
   if (b.dataset.gback) { S.off = []; save(); renderGestures(); }
   if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
 });
 
 // ---------- reordering (drag the handle, or focus it and use the arrow keys) ----------
 function commitOrder(list){
-  if (list.id==='gestList') {
-    const ids = [...list.children].map(li => li.dataset.g).filter(Boolean);
+  if (list.id==='gestList' || list.id==='faceList') {
+    const ids = [...$('gestList').children, ...$('faceList').children].map(li => li.dataset.g).filter(Boolean);
     S.gOrder = [...ids, ...orderedGestures().map(g => g[0]).filter(id => !ids.includes(id))];
   } else {
     const ids = [...list.children].map(li => li.dataset.c).filter(Boolean);
@@ -468,7 +501,7 @@ addEventListener('keydown', e => {
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -491,11 +524,29 @@ $('loadBtn').onclick = () => {
 const video = $('video'), dots = $('dots'), dctx = dots.getContext('2d');
 let recognizer = null, stream = null, running = false;
 
+let VISION = null, faceModel = null, faceLoading = null, frameN = 0, lastFace = null;
+async function vision(){
+  if (VISION) return VISION;
+  const mod = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
+  const files = await mod.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
+  return VISION = { mod, files };
+}
+const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+function loadFace(){
+  if (faceModel || faceLoading) return faceLoading;
+  return faceLoading = (async () => {
+    try {
+      const { mod, files } = await vision();
+      const opts = { baseOptions:{ modelAssetPath:FACE_MODEL, delegate:'GPU' }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true };
+      try { faceModel = await mod.FaceLandmarker.createFromOptions(files, opts); }
+      catch { opts.baseOptions.delegate = 'CPU'; faceModel = await mod.FaceLandmarker.createFromOptions(files, opts); }
+    } catch { faceLoading = null; }
+  })();
+}
 async function loadModel(){
   if (recognizer) return recognizer;
-  const { GestureRecognizer, FilesetResolver } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
-  const files = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
-  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate:'GPU' }, runningMode:'VIDEO', numHands:2 };
+  const { mod:{ GestureRecognizer }, files } = await vision();
+  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate:'GPU' }, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.4, minHandPresenceConfidence:0.4, minTrackingConfidence:0.4 };
   try { recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   catch { opts.baseOptions.delegate = 'CPU'; recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   return recognizer;
@@ -540,6 +591,7 @@ async function startCam(){
     $('camEmpty').hidden = true;
     listCams();
     await loadModel();
+    if (S.face) loadFace();
     camState = 'on'; S.camOn = true; save();
     $('camBtn').textContent = 'Stop camera';
     if (!running) { running = true; startTicker(); }
@@ -765,12 +817,23 @@ function loop(){
       lastMove = now;
       let bm = null;
       // Compare each movement to its own limit, so hand and finger movements rank fairly.
-      for (const c of S.custom) if (c.m) { const d = (c.fing ? fingerDist(c, now) : c.two ? moveDist2(c, now) : moveDist(c, now)) / limitOf(c); if (!bm || d < bm.d) bm = { c, d }; }
+      for (const c of S.custom) if (c.m) for (const t of [c, ...(c.more||[])]) { const tk = t===c ? c : Object.assign({}, c, t); const d = (c.fing ? fingerDist(tk, now) : c.two ? moveDist2(tk, now) : moveDist(tk, now)) / limitOf(c); if (!bm || d < bm.d) bm = { c, d }; }
       if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < 1 ? 'match' : bm.d < 1.5 ? 'almost' : 'no match'})`;
       if (bm && bm.d < 1) { const at = bm.c.two && hands.length >= 2 ? { x:(hands[0].pos.x+hands[1].pos.x)/2, y:(hands[0].pos.y+hands[1].pos.y)/2 } : h.pos; consider(bm.c.id, bm.c.name, bm.c.effect, at, now, seen, bm.c.snd, true); trail = []; trail2 = []; }
       else if (bm) seen.add(bm.c.id);
     }
   }
+  if (S.face && lastFace && now - lastFace.t < 300) { dctx.fillStyle = '#9B6BFF'; const L = lastFace.lm; for (let i=0;i<L.length;i+=7) { dctx.beginPath(); dctx.arc(L[i].x*dots.width, L[i].y*dots.height, 2.5, 0, 7); dctx.fill(); } }
+  if (S.face && faceModel && (++frameN % 2 === 0)) {
+    let fr2; try { fr2 = faceModel.detectForVideo(video, now); } catch {}
+    const lm = fr2?.faceLandmarks?.[0], cats = fr2?.faceBlendshapes?.[0]?.categories;
+    if (lm && cats) {
+      const b = {}; for (const c of cats) b[c.categoryName] = c.score;
+      lastFace = { lm, t: now };
+      const nose = lm[1], fpos = { x: S.mirror ? 1-nose.x : nose.x, y: nose.y };
+      for (const [id, label, , test] of FACES) if (!S.off.includes(id) && S.map[id] !== 'none' && test(b)) consider(id, label, S.map[id], fpos, now, seen, S.snd[id]);
+    }
+  } else if (S.face) for (const [id] of FACES) if (since[id]) seen.add(id);
   const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
   if (S.custom.some(c => c.m) && moving(now)) hands.length = 0;
   if (hands.length >= 2) {
@@ -837,11 +900,9 @@ applyTheme();
 const stageMsg = (html) => { $('stageMsg').innerHTML = html; };
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 
-$('recBtn').onclick = async () => {
-  if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
-  const mv = recKind()==='move', dur = mv ? (+$('recDur').value || 2)*1000 : 1000;
-  const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
-  $('recBtn').disabled = true;
+// Records once and returns what it saw: a still pose, a hand movement, a two-hand movement or a finger movement.
+async function capture(mv, dur, btn){
+  btn.disabled = true;
   recording = { phase:'wait', frames:[] };
   for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; stageMsg(`<span class="n num">${n}</span>`); await wait(1000); }
   const go = mv ? 'Move now!' : 'Hold it...';
@@ -849,67 +910,66 @@ $('recBtn').onclick = async () => {
   const tStart = performance.now();
   await wait(dur);
   const tEnd = performance.now();
-  stageMsg('');
-  if (mv) {
-    recording = null;
-    const fr = trail.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
-    const fr2 = trail2.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
-    const r3 = n => +n.toFixed(3);
-    const pack = P => P.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:p.f.map(q=>[r3(q[0]), r3(q[1])]) }));
-    if (fr2.length >= 8 && fr2.length >= fr.length*0.6) {
-      // Both hands in view most of the time: a two-hand movement that needs both hands.
-      const r = resample(fr2, tStart, tEnd), A = toPath(r.map(f => f.a)), B = toPath(r.map(f => f.b)), e = Math.max(extent(A), extent(B));
-      if (e < 0.8) $('recMsg').textContent = 'That was almost still. Move your hands more, or record a still pose.';
-      else {
-        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, two:true, dur, ext:+e.toFixed(2), ptsA:pack(A), ptsB:pack(B), pts:[], samples:[] });
-        save(); renderCustom(); $('poseName').value = '';
-        $('recMsg').textContent = 'Two-hand movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
-        setTimeout(() => stageMsg(''), 1500);
-      }
-    }
-    else if (fr.length < 8) $('recMsg').textContent = 'No hand seen. Keep your hand in view and try again.';
-    else {
-      const path = toPath(resample(fr, tStart, tEnd));
-      const r3 = n => +n.toFixed(3);
-      const pts = path.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:p.f.map(q=>[r3(q[0]), r3(q[1])]) }));
-      const ft = fingerTpl(resample(fr, tStart, tEnd).map(f => f.f));
-      if (extent(path) < 0.8 && ft.sv >= 0.05) {
-        // The hand stayed put but the fingers moved: a finger movement.
-        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, fing:true, dur, sv:+ft.sv.toFixed(4),
-          mean: ft.mean.map(q => [r3(q[0]), r3(q[1])]), devs: ft.devs.map(d => d.map(q => [r3(q[0]), r3(q[1])])), pts:[], samples:[] });
-        save(); renderCustom(); $('poseName').value = '';
-        $('recMsg').textContent = 'Finger movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
-        setTimeout(() => stageMsg(''), 1500);
-      }
-      else if (extent(path) < 0.8) $('recMsg').textContent = 'That was almost still. Move your hand or fingers more, or record a still pose.';
-      else {
-        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, dur, ext:+extent(path).toFixed(2), pts, samples:[] });
-        save(); renderCustom(); $('poseName').value = '';
-        $('recMsg').textContent = 'Movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
-        setTimeout(() => stageMsg(''), 1500);
-      }
-    }
-    trail = []; trail2 = [];
-    $('recBtn').disabled = false;
-    return;
-  }
+  stageMsg(''); btn.disabled = false;
   const frames = recording.frames; recording = null;
-  // Mostly two hands in view while recording: it becomes a two-hand pose that needs both hands.
-  const twoF = frames.filter(f => f.length === 2), two = twoF.length >= frames.length*0.6;
-  const smp = two ? twoF : frames.map(f => f[0]);
-  if (smp.length < 5) { $('recMsg').textContent = 'No hand seen. Keep your hands in view and try again.'; }
-  else {
-    const r3 = f => f.map(p=>[+p[0].toFixed(3), +p[1].toFixed(3)]);
+  const r3 = n => +n.toFixed(3), rf = f => f.map(q => [r3(q[0]), r3(q[1])]);
+  if (!mv) {
+    // Mostly two hands in view while recording: a two-hand pose that needs both hands.
+    const twoF = frames.filter(f => f.length === 2), two = twoF.length >= frames.length*0.6;
+    const smp = two ? twoF : frames.map(f => f[0]);
+    if (smp.length < 5) return { err:'No hand seen. Keep your hands in view and try again.' };
     const step = Math.max(1, Math.floor(smp.length/12));
-    const samples = smp.filter((_,i)=>i%step===0).slice(0,12).map(x => two ? x.map(r3) : r3(x));
-    S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', two, samples });
-    save(); renderCustom(); $('poseName').value = '';
-    $('recMsg').textContent = two ? 'Two-hand pose saved! It plays only when both hands match.' : 'Pose saved! Try it now.';
-    stageMsg('<span>Saved! Try it now.</span>'); setTimeout(() => stageMsg(''), 1500);
-    play('stars');
+    return { two, samples: smp.filter((_,i)=>i%step===0).slice(0,12).map(x => two ? x.map(rf) : rf(x)) };
   }
-  $('recBtn').disabled = false;
+  const fr = trail.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
+  const fr2 = trail2.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
+  trail = []; trail2 = [];
+  const pack = P => P.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:rf(p.f) }));
+  const finger = shapes => { const ft = fingerTpl(shapes); return { m:true, fing:true, dur, sv:+ft.sv.toFixed(4), mean: rf(ft.mean), devs: ft.devs.map(rf) }; };
+  const FING_MIN = 0.03;
+  if (fr2.length >= 8 && fr2.length >= fr.length*0.6) {
+    const r = resample(fr2, tStart, tEnd), A = toPath(r.map(f => f.a)), B = toPath(r.map(f => f.b)), e = Math.max(extent(A), extent(B));
+    if (e >= 0.8) return { m:true, two:true, dur, ext:+e.toFixed(2), ptsA:pack(A), ptsB:pack(B) };
+    // Hands stayed put: use the hand whose fingers moved most.
+    const fa = fingerTpl(r.map(f => f.a.f)), fb = fingerTpl(r.map(f => f.b.f));
+    const best = fa.sv >= fb.sv ? r.map(f => f.a.f) : r.map(f => f.b.f);
+    if (Math.max(fa.sv, fb.sv) >= FING_MIN) return finger(best);
+    return { err:'That was almost still. Move your hand or fingers more, or record a still pose.' };
+  }
+  if (fr.length < 8) return { err:'No hand seen. Keep your hand in view and try again.' };
+  const r = resample(fr, tStart, tEnd), path = toPath(r), e = extent(path);
+  if (e >= 0.8) return { m:true, dur, ext:+e.toFixed(2), pts:pack(path) };
+  const ft = fingerTpl(r.map(f => f.f));
+  if (ft.sv >= FING_MIN) return finger(r.map(f => f.f));
+  return { err:'That was almost still. Move your hand or fingers more, or record a still pose.' };
+}
+const kindOf = c => !c.m ? (c.two ? 'two-hand pose' : 'still pose') : c.fing ? 'finger movement' : c.two ? 'two-hand movement' : 'movement';
+function saved(msg){ $('recMsg').textContent = msg; stageMsg('<span>Saved! Try it now.</span>'); play('stars'); setTimeout(() => stageMsg(''), 1500); }
+
+$('recBtn').onclick = async () => {
+  if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
+  const mv = recKind()==='move', dur = mv ? (+$('recDur').value || 2)*1000 : 1000;
+  const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
+  const got = await capture(mv, dur, $('recBtn'));
+  if (got.err) { $('recMsg').textContent = got.err; return; }
+  const c = Object.assign({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', more:[], pts:[], samples:[] }, got);
+  S.custom.push(c); save(); renderCustom(); $('poseName').value = '';
+  saved(`${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)} saved! Add another take to help it learn your variations.`);
 };
+// Another take of the same move: different angles, speeds or hands make matching more reliable.
+async function addTake(id){
+  const c = S.custom.find(x => x.id===id); if (!c) return;
+  if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; showTab('moves'); return; }
+  showTab('moves'); $('recMsg').textContent = `New take of ${c.name}.`;
+  const got = await capture(!!c.m, c.m ? c.dur : 1000, $('recBtn'));
+  if (got.err) { $('recMsg').textContent = got.err; return; }
+  if (kindOf(got) !== kindOf(c)) { $('recMsg').textContent = `That take looked like a ${kindOf(got)}, but ${c.name} is a ${kindOf(c)}. Try again.`; return; }
+  if (!c.m) c.samples = [...c.samples, ...got.samples].slice(-36);
+  else { c.more = [...(c.more||[]), got].slice(-5); }
+  save(); renderCustom();
+  saved(`Take ${takeCount(c)} saved for ${c.name}!`);
+}
+const takeCount = c => c.m ? 1 + (c.more||[]).length : Math.ceil(c.samples.length/12);
 
 // ---------- effects ----------
 const cv = $('fx'), ctx = cv.getContext('2d');
