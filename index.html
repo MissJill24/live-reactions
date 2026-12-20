@@ -376,7 +376,7 @@ function renderGestures(){
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${c.m ? `${c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} sample${c.samples.length===1?'':'s'}`}</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${c.m ? `${c.fing ? 'Finger movement' : c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} sample${c.samples.length===1?'':'s'}`}</small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -478,7 +478,7 @@ $('loadBtn').onclick = () => {
   try {
     const d = JSON.parse($('io').value);
     if (!d || typeof d!=='object' || !Array.isArray(d.custom)) throw 0;
-    d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && (Array.isArray(c.pts) || Array.isArray(c.ptsA)))) && EFFECTS[c.effect]);
+    d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && (Array.isArray(c.pts) || Array.isArray(c.ptsA) || Array.isArray(c.devs)))) && EFFECTS[c.effect]);
     if (!d.snd || typeof d.snd!=='object') d.snd = {};
     if (!Array.isArray(d.off)) d.off = [];
     Object.assign(S, d); save(); renderGestures(); renderCustom(); syncControls();
@@ -672,6 +672,36 @@ function moveDist2(c, now){
   return best;
 }
 const moveLimit = () => S.strict*2;
+
+// ---------- finger movements (the hand stays put, the fingers move: rubbing fingers for money, a wiggle, a snap) ----------
+// Each frame becomes how far every joint sits from the hand's average shape during the move, scaled so the biggest motion is about 1.
+function fingerTpl(shapes){
+  const n = shapes.length;
+  const mean = shapes[0].map((_, i) => [shapes.reduce((a, s) => a + s[i][0], 0)/n, shapes.reduce((a, s) => a + s[i][1], 0)/n]);
+  const devs = shapes.map(s => s.map((p, i) => [p[0]-mean[i][0], p[1]-mean[i][1]]));
+  const sv = devs.reduce((a, d) => a + Math.max(...d.map(q => Math.hypot(q[0], q[1]))), 0)/n || 1;
+  return { mean, sv, devs: devs.map(d => d.map(q => [q[0]/sv, q[1]/sv])) };
+}
+// Joints that move a lot in the recording count more, so a small thumb rub is not drowned out by still fingers.
+function dtwF(a, b, flip){
+  const n = a.length, B = 4, D = Array.from({length:n+1}, () => Array(n+1).fill(1e9)); D[0][0] = 0;
+  const cost = (x, y) => { let t = 0, w = 0; for (let i=1;i<21;i++){ const m = Math.max(Math.hypot(y[i][0], y[i][1]), 0.2); t += m*Math.hypot((flip ? -x[i][0] : x[i][0]) - y[i][0], x[i][1] - y[i][1]); w += m; } return t/w; };
+  for (let i=1;i<=n;i++) for (let j=Math.max(1,i-B); j<=Math.min(n,i+B); j++) D[i][j] = cost(a[i-1], b[j-1]) + Math.min(D[i-1][j], D[i][j-1], D[i-1][j-1]);
+  return D[n][n]/n;
+}
+function fingerDist(c, now){
+  let best = Infinity;
+  for (const w of [0.6, 0.8, 1, 1.25, 1.6]) {
+    const D = c.dur*w, t0 = now - D;
+    if (!trail.length || trail[0].t > t0 + D*0.15) continue;
+    const fr = trail.filter(f => f.t >= t0); if (fr.length < 5) continue;
+    const T = fingerTpl(resample(fr, t0, now).map(f => f.f));
+    if (T.sv < c.sv*0.4) continue; // the fingers have to really move
+    best = Math.min(best, Math.min(dtwF(T.devs, c.devs, false), dtwF(T.devs, c.devs, true))*0.25 + pairD(T.mean, c.mean)*1.5);
+  }
+  return best;
+}
+const limitOf = c => c.fing ? S.strict*0.85 : moveLimit();
 // True while the hand is sweeping around, so a wave does not also set off the open palm.
 function moving(now){
   const fr = trail.filter(f => f.t >= now - 500); if (fr.length < 4) return false;
@@ -734,9 +764,10 @@ function loop(){
     if (!recording && now - lastMove > 120) {
       lastMove = now;
       let bm = null;
-      for (const c of S.custom) if (c.m) { const d = c.two ? moveDist2(c, now) : moveDist(c, now); if (!bm || d < bm.d) bm = { c, d }; }
-      if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < moveLimit() ? 'match' : bm.d < moveLimit()*1.5 ? 'almost' : 'no match'})`;
-      if (bm && bm.d < moveLimit()) { const at = bm.c.two && hands.length >= 2 ? { x:(hands[0].pos.x+hands[1].pos.x)/2, y:(hands[0].pos.y+hands[1].pos.y)/2 } : h.pos; consider(bm.c.id, bm.c.name, bm.c.effect, at, now, seen, bm.c.snd, true); trail = []; trail2 = []; }
+      // Compare each movement to its own limit, so hand and finger movements rank fairly.
+      for (const c of S.custom) if (c.m) { const d = (c.fing ? fingerDist(c, now) : c.two ? moveDist2(c, now) : moveDist(c, now)) / limitOf(c); if (!bm || d < bm.d) bm = { c, d }; }
+      if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < 1 ? 'match' : bm.d < 1.5 ? 'almost' : 'no match'})`;
+      if (bm && bm.d < 1) { const at = bm.c.two && hands.length >= 2 ? { x:(hands[0].pos.x+hands[1].pos.x)/2, y:(hands[0].pos.y+hands[1].pos.y)/2 } : h.pos; consider(bm.c.id, bm.c.name, bm.c.effect, at, now, seen, bm.c.snd, true); trail = []; trail2 = []; }
       else if (bm) seen.add(bm.c.id);
     }
   }
@@ -771,7 +802,7 @@ function recHelp(){
   const mv = recKind()==='move';
   $('durRow').hidden = !mv;
   $('recHelp').textContent = mv
-    ? 'Do the whole movement once, like a wave, a swipe or a dance move, after a 3 second countdown. Use one hand or both hands. A movement recorded with both hands needs both hands to play.'
+    ? 'Do the whole movement once after a 3 second countdown: a wave, a swipe, a dance move, or just your fingers, like rubbing your thumb and finger for money. A movement recorded with both hands needs both hands to play.'
     : 'Hold any pose with one hand or both hands. It records for 1 second after a 3 second countdown. A pose recorded with both hands plays only when both hands match.';
   $('recBtn').textContent = mv ? 'Record movement' : 'Record pose';
   $('poseName').placeholder = mv ? 'Big wave' : 'Rock on';
@@ -841,7 +872,16 @@ $('recBtn').onclick = async () => {
       const path = toPath(resample(fr, tStart, tEnd));
       const r3 = n => +n.toFixed(3);
       const pts = path.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:p.f.map(q=>[r3(q[0]), r3(q[1])]) }));
-      if (extent(path) < 0.8) $('recMsg').textContent = 'That was almost still. Move your hand more, or record a still pose.';
+      const ft = fingerTpl(resample(fr, tStart, tEnd).map(f => f.f));
+      if (extent(path) < 0.8 && ft.sv >= 0.05) {
+        // The hand stayed put but the fingers moved: a finger movement.
+        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, fing:true, dur, sv:+ft.sv.toFixed(4),
+          mean: ft.mean.map(q => [r3(q[0]), r3(q[1])]), devs: ft.devs.map(d => d.map(q => [r3(q[0]), r3(q[1])])), pts:[], samples:[] });
+        save(); renderCustom(); $('poseName').value = '';
+        $('recMsg').textContent = 'Finger movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
+        setTimeout(() => stageMsg(''), 1500);
+      }
+      else if (extent(path) < 0.8) $('recMsg').textContent = 'That was almost still. Move your hand or fingers more, or record a still pose.';
       else {
         S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, dur, ext:+extent(path).toFixed(2), pts, samples:[] });
         save(); renderCustom(); $('poseName').value = '';
