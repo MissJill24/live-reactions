@@ -261,13 +261,12 @@ const OVERLAY = !!RELAY && MODE === 'overlay';
 // Effects, grouped for the menus. snd is the sound that plays with it when the sound is set to "Match the effect".
 // Effects by feeling. Each is [key, name, sound, where]: 'hand' plays where your hand is, 'full' fills the screen.
 const FX_GROUPS = [
-  ['Happy', [['confetti','Confetti','tada','hand'],['smiles','Happy faces','chime','hand'],['stars','Star burst','chime','hand'],['balloons','Balloons','pops','full'],['sparkles','Glitter','sparkle','full'],['yes','"YES!" sticker','tada','hand']]],
-  ['Love', [['hearts','Hearts','aww','hand'],['heartbig','Big heart','chime','hand'],['hearteyes','Heart eyes faces','aww','hand'],['kisses','Floating hearts','bubbles','full'],['love','"LOVE IT" sticker','aww','hand'],['thanks','"THANK YOU" sticker','chime','hand']]],
-  ['Funny', [['laughs','Laughing faces','boing','hand'],['haha','"HA HA" bubbles','boing','hand'],['lol','"LOL" sticker','boing','hand']]],
-  ['Surprised', [['shocked','Shocked faces','whoosh','hand'],['exclaim','"!?" marks','ding','hand'],['shock','Shockwave','boom','hand'],['wow','"WOW" sticker','airhorn','hand'],['omg','"OMG" sticker','airhorn','hand']]],
-  ['Hype', [['fireworks','Fireworks','boom','full'],['cannons','Confetti cannons','boom','full'],['streamers','Streamers','horn','full'],['lasers','Lasers','laser','full'],['money','Money rain','coins','full'],['meteors','Meteor shower','whoosh','full'],['flames','Flames','whoosh','full'],['zoomlines','Speed lines','whoosh','full'],['letsgo','"LET\'S GO!" sticker','airhorn','hand'],['hundred','"100" sticker','coins','hand'],['gg','"GG" sticker','tada','hand'],['clap','"CLAP CLAP" sticker','applause','hand']]],
-  ['Sad', [['crying','Crying faces','aww','hand'],['raincloud','Little rain cloud','rain','hand'],['rain','Rain','rain','full'],['ohno','"OH NO" sticker','trombone','hand']]],
-  ['Angry', [['angry','Angry faces','thunder','hand'],['steam','Steam and anger marks','whoosh','hand'],['redalert','Red alert','alarm','full'],['lightning','Lightning','thunder','full'],['boo','"BOO" sticker','trombone','hand']]],
+  ['Happy', [['confetti','Confetti','tada','hand'],['smiles','Happy faces','chime','hand'],['laughs','Laughing faces','boing','hand'],['stars','Star burst','chime','hand'],['balloons','Balloons','pops','full'],['sparkles','Glitter','sparkle','full']]],
+  ['Love', [['hearts','Hearts','aww','hand'],['heartbig','Big heart','chime','hand'],['hearteyes','Heart eyes faces','aww','hand'],['kisses','Floating hearts','bubbles','full']]],
+  ['Surprised', [['shocked','Shocked faces','whoosh','hand'],['exclaim','"!?" marks','ding','hand'],['shock','Shockwave','boom','hand']]],
+  ['Hype', [['fireworks','Fireworks','boom','full'],['cannons','Confetti cannons','boom','full'],['streamers','Streamers','horn','full'],['lasers','Lasers','laser','full'],['money','Money rain','coins','full'],['meteors','Meteor shower','whoosh','full'],['flames','Flames','whoosh','full'],['zoomlines','Speed lines','whoosh','full']]],
+  ['Sad', [['crying','Crying faces','aww','hand'],['raincloud','Little rain cloud','rain','hand'],['rain','Rain','rain','full']]],
+  ['Angry', [['angry','Angry faces','thunder','hand'],['steam','Steam and anger marks','whoosh','hand'],['redalert','Red alert','alarm','full'],['lightning','Lightning','thunder','full']]],
   ['Calm', [['notes','Music notes','notes','hand'],['spotlight','Spotlight','ding','hand'],['snow','Snow','chime','full'],['bubbles','Bubbles','bubbles','full']]]
 ];
 const EFFECTS = { none:{label:'Nothing', snd:'none'} };
@@ -280,11 +279,11 @@ const SOUNDS = [['pops','Pops'],['tada','Ta-da'],['boom','Boom'],['horn','Party 
   ['trombone','Sad trombone'],['applause','Applause'],['drum','Drum roll'],['ding','Ding'],['alarm','Alarm']];
 const SND = Object.fromEntries(SOUNDS);
 const GESTURES = [
-  ['Victory','Peace sign','balloons'], ['Thumb_Up','Thumbs up','yes'], ['Open_Palm','Open palm','confetti'],
+  ['Victory','Peace sign','balloons'], ['Thumb_Up','Thumbs up','stars'], ['Open_Palm','Open palm','confetti'],
   ['ILoveYou','I love you sign','hearts'], ['Pointing_Up','Point up','fireworks'], ['Thumb_Down','Thumbs down','rain'],
   ['Closed_Fist','Fist','none'],
   // Two hands: these play only when both hands show the same sign, and then the one-hand sign does not play.
-  ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','letsgo'], ['Two_Victory','Two peace signs','sparkles']
+  ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','fireworks'], ['Two_Victory','Two peace signs','sparkles']
 ];
 
 // ---------- settings ----------
@@ -294,6 +293,8 @@ let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (!S.snd || typeof S.snd!=='object') S.snd = {};
 S.map = Object.assign(defaults().map, S.map || {});
+{ const d = defaults().map; for (const k in S.map) if (!EFFECTS[S.map[k]]) S.map[k] = d[k] || 'stars';
+  if (Array.isArray(S.custom)) for (const c of S.custom) if (!EFFECTS[c.effect]) c.effect = 'stars'; }
 if (!Array.isArray(S.off)) S.off = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
