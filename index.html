@@ -90,6 +90,21 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 .chips button{font-size:14px;padding:0 14px;background:var(--raised);border-color:var(--raised)}
 .chips button:hover{border-color:var(--cyan)}
 .tag{font-size:11px;font-weight:700;background:var(--violet);color:var(--on);border-radius:999px;padding:1px 7px;margin-left:4px}
+#stage{position:fixed;z-index:3;left:calc(min(420px,100vw - 32px) + 48px);right:32px;top:32px;bottom:32px;display:flex;flex-direction:column;justify-content:center;gap:12px;pointer-events:none}
+#stage #cam{width:100%;max-height:calc(100vh - 140px);aspect-ratio:16/9;border:3px solid var(--cyan);margin:0 auto}
+#stageMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 40px/1.1 Unbounded,sans-serif;text-transform:uppercase;text-align:center;color:var(--on);pointer-events:none}
+#stageMsg:empty{display:none}
+#stageMsg span{display:inline-block;background:var(--lemon);border:3px solid #fff;border-radius:999px;padding:12px 32px;box-shadow:6px 6px 0 0 var(--pink)}
+#stageMsg .n{font-size:120px;line-height:1;padding:16px 48px}
+#stageClose{pointer-events:auto;align-self:center;background:var(--surface)}
+body.staged #hint{display:none}
+@media(max-width:900px){#stage{left:16px;right:16px;top:16px;bottom:auto}}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;flex-direction:row;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg span{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;border:2px solid var(--line);font-weight:700;color:var(--ink);font-size:15px}
+.seg input:checked+span{background:var(--cyan);color:var(--on);border-color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--cyan);outline-offset:2px}
 .rec{background:var(--raised);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 #recMsg{font-weight:700}
 .big{font:800 48px/1 Unbounded,sans-serif;color:var(--lemon)}
@@ -111,6 +126,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
+<div id="stage" hidden><div id="stageSlot"></div><div id="stageMsg" aria-live="assertive"></div><button class="small" id="stageClose">Close big preview</button></div>
 
 <div id="hint" aria-hidden="true"><p class="hint-big">Show a peace sign</p><p class="muted">Or press 1 to 9 to test each gesture.</p></div>
 
@@ -122,9 +138,10 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
   </header>
 
   <section>
-    <div id="cam"><video id="video" playsinline muted></video><canvas id="dots"></canvas><div class="empty" id="camEmpty">Start the camera to see your hands here.</div></div>
+    <div id="camHome"><div id="cam"><video id="video" playsinline muted></video><canvas id="dots"></canvas><div class="empty" id="camEmpty">Start the camera to see your hands here.</div></div></div>
     <div class="row">
       <label style="flex:1 1 180px">Camera<select id="camSel"><option value="">Default camera</option></select></label>
+      <button class="small" id="bigBtn" style="align-self:flex-end">Big preview</button>
     </div>
     <p class="muted" id="camHelp">Pick your real webcam. The Ecamm virtual camera also works, but it includes this overlay.</p>
   </section>
@@ -145,9 +162,14 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
     <h2>My poses</h2>
     <ul class="list" id="customList"></ul>
     <div class="rec">
-      <p class="muted">Hold any pose with one hand or both hands. It records for 1 second after a 3 second countdown. A pose recorded with both hands plays only when both hands match.</p>
+      <div class="seg" role="radiogroup" aria-label="What to record">
+        <label><input type="radio" name="recKind" value="still" checked><span>Still pose</span></label>
+        <label><input type="radio" name="recKind" value="move"><span>Movement</span></label>
+      </div>
+      <p class="muted" id="recHelp"></p>
+      <label id="durRow" hidden>Movement length<select id="recDur"><option value="1">1 second</option><option value="1.5">1.5 seconds</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
       <div class="row">
-        <label style="flex:1 1 150px">Pose name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
+        <label style="flex:1 1 150px">Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
         <label style="flex:1 1 120px">Effect<select id="poseFx"></select></label>
       </div>
       <div class="row"><button id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
@@ -303,7 +325,7 @@ function renderGestures(){
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.two ? 'Two hands, ' : ''}${c.samples.length} samples</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.m ? `Movement, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} samples`}</small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -355,6 +377,7 @@ document.addEventListener('click', e => {
 // ---------- live mode ----------
 function setLive(on){
   S.live = on; save();
+  if (on && bigOn) setBig(false);
   document.body.classList.toggle('live', on);
   document.body.classList.toggle('preview-bg', DARK && !on);
   if (!on) setTimeout(()=>$('liveBtn').focus(), 50);
@@ -380,7 +403,7 @@ $('loadBtn').onclick = () => {
   try {
     const d = JSON.parse($('io').value);
     if (!d || typeof d!=='object' || !Array.isArray(d.custom)) throw 0;
-    d.custom = d.custom.filter(c => c && typeof c.name==='string' && Array.isArray(c.samples) && EFFECTS[c.effect]);
+    d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && Array.isArray(c.pts))) && EFFECTS[c.effect]);
     if (!d.snd || typeof d.snd!=='object') d.snd = {};
     if (!Array.isArray(d.off)) d.off = [];
     Object.assign(S, d); save(); renderGestures(); renderCustom(); syncControls();
@@ -480,7 +503,7 @@ function dist(a, b, flip){
 }
 function bestCustom(f){
   let best = null;
-  for (const c of S.custom) if (!c.two) for (const smp of c.samples) {
+  for (const c of S.custom) if (!c.two && !c.m) for (const smp of c.samples) {
     const d = Math.min(dist(f, smp, false), dist(f, smp, true));
     if (!best || d < best.d) best = { c, d };
   }
@@ -491,10 +514,10 @@ function bestCustom(f){
 const since = {}, cool = {};
 let lastFire = 0, lastVideoTime = -1, recording = null;
 
-function consider(key, label, effect, pos, now, seen, sndChoice){
+function consider(key, label, effect, pos, now, seen, sndChoice, instant){
   seen.add(key);
   since[key] ??= now;
-  if (now - since[key] < S.hold) return;
+  if (!instant && now - since[key] < S.hold) return;
   if (now - (cool[key]||0) < 2500 || now - lastFire < 700) return;
   cool[key] = now; lastFire = now;
   lastGesture = label; renderStatus();
@@ -517,6 +540,37 @@ function startTicker(){
   }
 }
 const pairD = (a, b) => Math.min(dist(a, b, false), dist(a, b, true));
+
+// ---------- movements ----------
+// The last few seconds of one hand: palm center (in palm-size units) and hand shape.
+let trail = [], lastMove = 0;
+const K = 16;
+function resample(fr, t0, t1){
+  const out = []; let j = 0;
+  for (let i=0;i<K;i++){ const t = t0 + (t1-t0)*i/(K-1); while (j < fr.length-1 && Math.abs(fr[j+1].t-t) <= Math.abs(fr[j].t-t)) j++; out.push(fr[j]); }
+  return out;
+}
+// Turns frames into a path that starts at 0,0, measured in palm sizes, so it works near or far from the camera.
+function toPath(fr){
+  const s = fr.reduce((a, f) => a + f.s, 0) / fr.length || 1;
+  return fr.map(f => ({ dx:(f.x-fr[0].x)/s, dy:(f.y-fr[0].y)/s, f:f.f }));
+}
+const extent = path => Math.max(...path.map(p => Math.hypot(p.dx, p.dy)));
+function moveDist(c, now){
+  let best = Infinity;
+  const ext = Math.max(1, c.ext);
+  for (const w of [0.75, 1, 1.3]) {
+    const D = c.dur*w, t0 = now - D;
+    if (!trail.length || trail[0].t > t0 + D*0.1) continue;
+    const fr = trail.filter(f => f.t >= t0); if (fr.length < 6) continue;
+    const path = toPath(resample(fr, t0, now));
+    if (extent(path) < ext*0.5) continue; // the hand has to really move
+    let dt = 0, ds = 0;
+    for (let i=0;i<K;i++){ dt += Math.hypot(path[i].dx-c.pts[i].dx, path[i].dy-c.pts[i].dy); ds += pairD(path[i].f, c.pts[i].f); }
+    best = Math.min(best, (dt/K/ext/1.5)*0.65 + (ds/K)*0.35);
+  }
+  return best;
+}
 // Both hands must match their own half of the pose. Hands are compared left to right, and also swapped.
 function bestTwo(fa, fb){
   let best = null;
@@ -539,9 +593,33 @@ function loop(){
     // draw dots in setup view
     if (!S.live) { dctx.fillStyle = '#22E4F2'; for (const p of lm) { dctx.beginPath(); dctx.arc(p.x*dots.width, p.y*dots.height, 5, 0, 7); dctx.fill(); } }
     const c = lm[9];
-    return { f: features(lm), pos: { x: S.mirror ? 1-c.x : c.x, y: c.y }, x: lm[0].x, g: res.gestures?.[i]?.[0] };
+    const asp = (video.videoWidth / video.videoHeight) || 16/9;
+    return { f: features(lm), pos: { x: S.mirror ? 1-c.x : c.x, y: c.y }, x: lm[0].x, s: Math.hypot((lm[9].x-lm[0].x)*asp, lm[9].y-lm[0].y) || 0.1, g: res.gestures?.[i]?.[0] };
   }).sort((a, b) => a.x - b.x);
   if (recording && recording.phase==='rec' && hands.length) recording.frames.push(hands.slice(0, 2).map(h => h.f));
+  // follow one hand for movements: the one nearest the last spot
+  if (hands.length) {
+    const prev = trail[trail.length-1];
+    if (prev && now - prev.t > 300) trail = [];
+    const asp = (video.videoWidth / video.videoHeight) || 16/9;
+    const pt = h => ({ x:h.pos.x*asp, y:h.pos.y });
+    const h = prev ? hands.reduce((a, b) => Math.hypot(pt(a).x-prev.x, pt(a).y-prev.y) <= Math.hypot(pt(b).x-prev.x, pt(b).y-prev.y) ? a : b) : hands[0];
+    trail.push({ t:now, x:pt(h).x, y:pt(h).y, s:h.s*1, f:h.f });
+    while (trail.length && trail[0].t < now - 4500) trail.shift();
+    if (!S.live && trail.length > 1) {
+      dctx.strokeStyle = '#FF3EA5'; dctx.lineWidth = 6; dctx.lineCap = 'round'; dctx.lineJoin = 'round'; dctx.beginPath();
+      trail.filter(f => f.t > now - 1500).forEach((f, j) => { const x = (S.mirror ? 1 - f.x/asp : f.x/asp)*dots.width, y = f.y*dots.height; j ? dctx.lineTo(x, y) : dctx.moveTo(x, y); });
+      dctx.stroke();
+    }
+    if (!recording && now - lastMove > 120) {
+      lastMove = now;
+      let bm = null;
+      for (const c of S.custom) if (c.m) { const d = moveDist(c, now); if (!bm || d < bm.d) bm = { c, d }; }
+      if (bm && isFinite(bm.d)) closestTxt = `Closest movement: ${bm.c.name} (${bm.d < S.strict*1.3 ? 'match' : 'no match'})`;
+      if (bm && bm.d < S.strict*1.3) { consider(bm.c.id, bm.c.name, bm.c.effect, h.pos, now, seen, bm.c.snd, true); trail = []; }
+      else if (bm) seen.add(bm.c.id);
+    }
+  }
   const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
   if (hands.length >= 2) {
     const [a, b] = hands, mid = { x:(a.pos.x+b.pos.x)/2, y:(a.pos.y+b.pos.y)/2 };
@@ -567,14 +645,66 @@ function loop(){
 }
 
 // ---------- recording custom poses ----------
+const recKind = () => document.querySelector('input[name=recKind]:checked').value;
+function recHelp(){
+  const mv = recKind()==='move';
+  $('durRow').hidden = !mv;
+  $('recHelp').textContent = mv
+    ? 'Do the whole movement once, like a wave or a swipe, after a 3 second countdown. Start and end on time with the countdown. It plays when you do the same movement again.'
+    : 'Hold any pose with one hand or both hands. It records for 1 second after a 3 second countdown. A pose recorded with both hands plays only when both hands match.';
+  $('recBtn').textContent = mv ? 'Record movement' : 'Record pose';
+  $('poseName').placeholder = mv ? 'Big wave' : 'Rock on';
+}
+document.addEventListener('change', e => { if (e.target.name==='recKind') recHelp(); });
+
+// Big preview: the camera moves next to the panel, so you can watch the dots while you record.
+let bigOn = false;
+function setBig(on){
+  bigOn = on;
+  $('stage').hidden = !on; document.body.classList.toggle('staged', on);
+  (on ? $('stageSlot') : $('camHome')).appendChild($('cam'));
+  $('bigBtn').textContent = on ? 'Small preview' : 'Big preview';
+}
+$('bigBtn').onclick = () => setBig(!bigOn);
+$('stageClose').onclick = () => setBig(false);
+const stageMsg = (html) => { $('stageMsg').innerHTML = html; };
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+
 $('recBtn').onclick = async () => {
   if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
-  const name = $('poseName').value.trim() || `Pose ${S.custom.length+1}`;
+  const mv = recKind()==='move', dur = mv ? (+$('recDur').value || 2)*1000 : 1000;
+  const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
+  const wasBig = bigOn; setBig(true);
   $('recBtn').disabled = true;
   recording = { phase:'wait', frames:[] };
-  for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; await new Promise(r=>setTimeout(r,1000)); }
-  $('recMsg').textContent = 'Hold it...'; recording.phase = 'rec';
-  await new Promise(r=>setTimeout(r,1000));
+  for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; stageMsg(`<span class="n num">${n}</span>`); await wait(1000); }
+  const go = mv ? 'Move now!' : 'Hold it...';
+  $('recMsg').textContent = go; stageMsg(`<span>${go}</span>`); recording.phase = 'rec';
+  const tStart = performance.now();
+  await wait(dur);
+  const tEnd = performance.now();
+  stageMsg('');
+  if (mv) {
+    recording = null;
+    const fr = trail.filter(f => f.t >= tStart - 50 && f.t <= tEnd + 50);
+    if (fr.length < 8) $('recMsg').textContent = 'No hand seen. Keep your hand in view and try again.';
+    else {
+      const path = toPath(resample(fr, tStart, tEnd));
+      const r3 = n => +n.toFixed(3);
+      const pts = path.map(p => ({ dx:r3(p.dx), dy:r3(p.dy), f:p.f.map(q=>[r3(q[0]), r3(q[1])]) }));
+      if (extent(path) < 0.8) $('recMsg').textContent = 'That was almost still. Move your hand more, or record a still pose.';
+      else {
+        S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', m:true, dur, ext:+extent(path).toFixed(2), pts, samples:[] });
+        save(); renderCustom(); $('poseName').value = '';
+        $('recMsg').textContent = 'Movement saved! Try it now.'; stageMsg('<span>Saved! Try it now.</span>'); play('stars');
+        setTimeout(() => stageMsg(''), 1500);
+      }
+    }
+    trail = [];
+    $('recBtn').disabled = false;
+    if (!wasBig) setTimeout(() => setBig(false), 1600);
+    return;
+  }
   const frames = recording.frames; recording = null;
   // Mostly two hands in view while recording: it becomes a two-hand pose that needs both hands.
   const twoF = frames.filter(f => f.length === 2), two = twoF.length >= frames.length*0.6;
@@ -587,9 +717,11 @@ $('recBtn').onclick = async () => {
     S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', two, samples });
     save(); renderCustom(); $('poseName').value = '';
     $('recMsg').textContent = two ? 'Two-hand pose saved! It plays only when both hands match.' : 'Pose saved! Try it now.';
+    stageMsg('<span>Saved! Try it now.</span>'); setTimeout(() => stageMsg(''), 1500);
     play('stars');
   }
   $('recBtn').disabled = false;
+  if (!wasBig) setTimeout(() => setBig(false), 1600);
 };
 
 // ---------- effects ----------
@@ -923,7 +1055,7 @@ function tick(now){
 const DARK = location.protocol === 'https:' || (LOCAL && !OVERLAY);
 if (LOCAL && !OVERLAY) { S.live = false; $('liveBtn').hidden = true; }
 document.body.classList.toggle('preview-bg', DARK && !S.live);
-renderGestures(); renderCustom(); renderTryAll(); syncControls(); renderStatus();
+renderGestures(); renderCustom(); renderTryAll(); syncControls(); renderStatus(); recHelp();
 $('hearRow').hidden = !LOCAL;
 if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.`;
 if (HOSTED) {
