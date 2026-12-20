@@ -82,7 +82,7 @@ section{display:flex;flex-direction:column;gap:12px}
 .pill.gest{background:var(--pink);color:var(--on);border-color:var(--edge)}
 .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
 
-button,select,input[type=text]{font:inherit;font-size:16px;color:var(--ink)}
+button,select,input[type=text],input[type=search]{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;border-radius:999px;padding:0 18px;cursor:pointer;font-weight:700;background:transparent;border:2px solid var(--line);transition:transform .12s,box-shadow .12s}
 button:hover{border-color:var(--ink)}
 button.primary{background:var(--cyan);color:var(--on);border-color:var(--edge);box-shadow:4px 4px 0 0 var(--pink)}
@@ -91,7 +91,7 @@ button.small{font-size:14px;padding:0 14px}
 button.icon{width:44px;padding:0;display:inline-grid;place-items:center}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-select,input[type=text]{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--raised);padding:0 14px;width:100%}
+select,input[type=text],input[type=search]{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--raised);padding:0 14px;width:100%}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-size:6px 6px;background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-repeat:no-repeat;padding-right:36px}
 label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -136,6 +136,26 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
 .chips button{font-size:14px;padding:0 14px;background:var(--raised);border-color:var(--raised)}
 .chips button:hover{border-color:var(--cyanT)}
 .tag{font-size:11px;font-weight:700;background:var(--violet);color:var(--on);border-radius:999px;padding:1px 7px;margin-left:4px}
+.sHead{position:sticky;top:-20px;z-index:2;background:var(--surface);margin:-20px -20px 0;padding:20px 20px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--raised)}
+.sPick{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+.sPick select{font-weight:700}
+button.icon{padding:0;font-size:24px;line-height:1}
+.sNow{margin:0;font-size:14px;color:var(--muted)}
+.sNow b{color:var(--ink)}
+.sCats button[aria-pressed="true"]{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.sList li{grid-template-columns:44px minmax(0,1fr) auto;padding:6px 8px;cursor:pointer}
+.sList li:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sList li.on{border-color:var(--cyanT)}
+.sList li.cur{background:color-mix(in srgb,var(--cyan) 14%,var(--raised))}
+.sList .sg{display:block;background:none;padding:10px 4px 0;font:700 13px/1.2 var(--body);color:var(--muted);cursor:default}
+.sList .use{min-height:40px;font-size:14px;padding:0 14px}
+.sList li.on .use{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.fxList li{grid-template-columns:44px minmax(0,1fr) 172px;padding:6px 8px}
+.fxList select{font-size:14px;padding-left:12px}
+.list .bgA{grid-column:2/-1;display:flex;flex-direction:row;align-items:center;gap:10px;font-size:13px}
+.list .bgA input{flex:1}
+.myList li{grid-template-columns:44px minmax(0,1fr) 44px;padding:6px 8px}
+.myList .pair{grid-column:2/-1;margin-left:0}
 .seg{display:flex;gap:8px}
 .seg label{flex:1;flex-direction:row;cursor:pointer}
 .seg input{position:absolute;opacity:0}
@@ -165,6 +185,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
       <button role="tab" data-tab="gestures" aria-selected="true">Gestures</button>
       <button role="tab" data-tab="moves" aria-selected="false">My moves</button>
       <button role="tab" data-tab="reactions" aria-selected="false">Reactions</button>
+      <button role="tab" data-tab="sounds" aria-selected="false">Sounds</button>
       <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
       <button role="tab" data-tab="setup" aria-selected="false">Set up</button>
     </nav>
@@ -215,10 +236,30 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
 
       <div class="pane" data-pane="reactions" role="tabpanel" hidden>
         <section>
+          <h2>Your reactions</h2>
+          <p class="muted" id="myHelp">Upload your own animation: a WebM video (see-through backgrounds work), or a GIF, PNG or WebP picture. Up to 15 MB each.</p>
+          <div class="row" id="myUpRow"><button class="small" id="myUp">Upload a reaction</button><span id="myMsg" aria-live="polite"></span></div>
+          <input type="file" id="myFile" accept=".webm,.gif,.png,.webp,video/webm,image/gif,image/png,image/webp" hidden>
+          <ul class="list" id="myList"></ul>
+        </section>
+        <section>
           <h2>All reactions</h2>
-          <p class="muted">Tap one to see it on the preview. "Full" ones fill the screen; the rest play at your hand.</p>
+          <p class="muted">Play one to see it on the preview. "Full" ones fill the screen; the rest play at your hand. Any reaction can add a see-through background under it, like a dark layer under rain.</p>
           <div id="tryAll"></div>
         </section>
+      </div>
+
+      <div class="pane" data-pane="sounds" role="tabpanel" hidden>
+        <div class="sHead">
+          <label for="sTarget">Pick a sound for</label>
+          <div class="sPick"><button class="small icon" id="sPrev" aria-label="Previous">&#8249;</button><select id="sTarget"></select><button class="small icon" id="sNext" aria-label="Next">&#8250;</button></div>
+          <p class="sNow" id="sNow" aria-live="polite"></p>
+          <div class="row"><input type="search" id="sFind" placeholder="Search sounds" aria-label="Search sounds"><button class="small" id="sUp">Upload a sound</button></div>
+          <input type="file" id="sFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm,.flac" multiple hidden>
+          <p class="muted" id="sMsg" aria-live="polite">Click a name to hear it. Up and down arrow keys play each one as you go. Enter or Use picks it.</p>
+          <div class="chips sCats" id="sCats" role="group" aria-label="Kinds of sounds"></div>
+        </div>
+        <ul class="list sList" id="sList" aria-label="Sounds"></ul>
       </div>
 
       <div class="pane" data-pane="settings" role="tabpanel" hidden>
@@ -235,7 +276,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
           <div id="sndBox" class="stack">
             <label>Volume: <span class="num" id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
             <label class="toggle" id="hearRow"><input type="checkbox" id="hearHere"> Also play sounds in this window</label>
-            <p class="muted" id="sndHelp">Each gesture plays the sound that matches its reaction. Change it with the sound menu under each gesture.</p>
+            <p class="muted" id="sndHelp">Each gesture plays the sound that matches its reaction. Pick sounds in the Sounds tab, or with the sound menu under each gesture.</p>
           </div>
         </section>
       </div>
@@ -332,9 +373,19 @@ for (const [, list] of FX_GROUPS) for (const [k,label,snd,where] of list) EFFECT
 const WHERE = { hand:'at hand', full:'full screen' };
 const STICK = { yes:['YES!','#22E4F2'], love:['LOVE IT','#FF3EA5'], wow:['WOW','#FFE14D'], lol:['LOL','#C6FF3D'], omg:['OMG','#9B6BFF'], letsgo:["LET'S GO!",'#22E4F2'],
   thanks:['THANK YOU','#FFE14D'], ohno:['OH NO','#FF3EA5'], gg:['GG','#C6FF3D'], hundred:['100','#FFE14D'], clap:['CLAP CLAP','#9B6BFF'], boo:['BOO','#A8A8B0'] };
-const SOUNDS = [['pops','Pops'],['tada','Ta-da'],['boom','Boom'],['horn','Party horn'],['chime','Chime'],['sparkle','Sparkle'],['coins','Coins'],['aww','Aww'],
-  ['bubbles','Bubbles'],['rain','Rain'],['thunder','Thunder'],['whoosh','Whoosh'],['notes','Little tune'],['laser','Laser'],['airhorn','Air horn'],['boing','Boing'],
-  ['trombone','Sad trombone'],['applause','Applause'],['drum','Drum roll'],['ding','Ding'],['alarm','Alarm']];
+// Built-in sounds by kind. All are made in the browser, no files.
+const SND_GROUPS = [
+  ['Party', [['pops','Pops'],['tada','Ta-da'],['fanfare','Fanfare'],['horn','Party horn'],['blowout','Party blower'],['airhorn','Air horn'],['cork','Cork pop'],['cannon','Confetti cannon'],['kazoo','Kazoo']]],
+  ['Crowd', [['applause','Applause'],['bigclap','Big applause'],['cheer','Cheer'],['stomp','Stomp stomp clap'],['ooh','Ooh'],['aww','Aww'],['gasp','Gasp'],['boo','Boo']]],
+  ['Cartoon', [['boing','Boing'],['spring','Spring'],['slideup','Slide whistle up'],['slidedown','Slide whistle down'],['bonk','Bonk'],['zip','Zip'],['splat','Splat'],['squeak','Squeak'],['honk','Honk'],['wobble','Wobble'],['fall','Falling'],['tiptoe','Tiptoe'],['uhoh','Uh oh']]],
+  ['Game', [['coins','Coins'],['powerup','Power up'],['levelup','Level up'],['oneup','Extra life'],['jump','Jump'],['correct','Correct'],['buzzer','Wrong buzzer'],['countdown','Countdown beeps'],['ringbell','Round bell'],['blip','Blip'],['explode','Pixel explosion'],['gameover','Game over'],['laser','Laser']]],
+  ['Music', [['notes','Little tune'],['jingle','Happy jingle'],['harp','Harp'],['chord','Piano chord'],['rimshot','Rimshot'],['drum','Drum roll'],['dramatic','Dramatic'],['suspense','Suspense'],['bassdrop','Bass drop'],['scratch','Record scratch'],['trombone','Sad trombone'],['womp','Womp womp']]],
+  ['Magic', [['sparkle','Sparkle'],['chime','Chime'],['ding','Ding'],['wand','Magic wand'],['shimmer','Shimmer'],['fairy','Fairy dust'],['bell','Bell'],['choir','Angel choir'],['poof','Poof'],['teleport','Teleport']]],
+  ['Nature', [['rain','Rain'],['thunder','Thunder'],['bubbles','Bubbles'],['wind','Wind'],['birds','Birds'],['wave','Ocean wave'],['crickets','Crickets'],['fire','Crackling fire'],['heartbeat','Heartbeat']]],
+  ['Tech and alerts', [['whoosh','Whoosh'],['swoosh','Quick swoosh'],['ping','Ping'],['shutter','Camera click'],['typing','Typing'],['robot','Robot'],['siren','Siren'],['alarm','Alarm'],['tick','Clock tick'],['powerdown','Power down'],['glitch','Glitch']]]
+];
+const SOUNDS = SND_GROUPS.flatMap(([, l]) => l);
+const SND_GROUP = Object.fromEntries(SND_GROUPS.flatMap(([g, l]) => l.map(([k]) => [k, g])));
 const SND = Object.fromEntries(SOUNDS);
 const GESTURES = [
   ['Victory','Peace sign','balloons'], ['Thumb_Up','Thumbs up','stars'], ['Open_Palm','Open palm','confetti'],
@@ -362,22 +413,68 @@ const FACES = [
 const FV = ['jawOpen','mouthSmileLeft','mouthSmileRight','mouthFrownLeft','mouthFrownRight','mouthPucker','mouthFunnel','browInnerUp','browOuterUpLeft','browOuterUpRight','browDownLeft','browDownRight','eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','cheekPuff'];
 const FV_SWAP = FV.map(k => FV.indexOf(k.includes('Left') ? k.replace('Left','Right') : k.includes('Right') ? k.replace('Right','Left') : k));
 
+// ---------- your own sounds (kept in this browser, sent to the stream widget through the relay) ----------
+const UKEY = 'live-reactions.sounds';
+let USND = {};
+try { USND = JSON.parse(localStorage.getItem(UKEY) || '{}') || {}; } catch { USND = {}; }
+const saveU = () => { try { localStorage.setItem(UKEY, JSON.stringify(USND)); return true; } catch { return false; } };
+const UBUF = {};
+const b64 = u8 => { let s = ''; for (let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000)); return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+// mu-law: 8 bits a sample, good enough for short sound effects and small enough for the relay.
+function muEnc(x){ const M = 32635; let v = Math.max(-1, Math.min(1, x))*32767|0; const sg = v<0 ? 0x80 : 0; if (sg) v = -v; v = Math.min(v, M) + 0x84;
+  let e = 7; for (let m = 0x4000; (v & m) === 0 && e > 0; e--, m >>= 1); const man = (v >> (e+3)) & 0x0F; return ~(sg | (e<<4) | man) & 0xFF; }
+const MU = new Float32Array(256); for (let i=0;i<256;i++){ const u = ~i & 0xFF, sg = u & 0x80, e = (u>>4)&7, man = u&0x0F; let v = ((man<<3)+0x84) << e; v -= 0x84; MU[i] = (sg ? -v : v)/32768; }
+function ubuf(id){
+  if (UBUF[id]) return UBUF[id];
+  const u = USND[id], a = audio(); if (!u || !a) return null;
+  const bytes = u.bytes || unb64(u.data); const b = a.createBuffer(1, bytes.length, u.rate); const ch = b.getChannelData(0);
+  for (let i=0;i<bytes.length;i++) ch[i] = MU[bytes[i]];
+  return UBUF[id] = b;
+}
+const U_RATE = 22050, U_MAX = 8, U_COUNT = 20;
+async function makeUserSound(file){
+  if (file.size > 25e6) throw new Error('That file is too big. Pick one under 25 MB.');
+  const a = audio(); if (!a) throw new Error('This browser cannot play sounds.');
+  let src; try { src = await a.decodeAudioData(await file.arrayBuffer()); } catch { throw new Error("Couldn't read that file. Try an MP3, WAV, M4A or OGG."); }
+  // Skip silence at the start, keep up to 8 seconds, mix to one channel, even out the volume.
+  const c0 = src.getChannelData(0); let start = 0; while (start < c0.length && Math.abs(c0[start]) < 0.01) start++;
+  const off = Math.max(0, start/src.sampleRate - 0.01), dur = Math.min(U_MAX, src.duration - off);
+  if (dur < 0.05) throw new Error('That file seems to be silent.');
+  const oc = new OfflineAudioContext(1, Math.ceil(dur*U_RATE), U_RATE); const bs = oc.createBufferSource(); bs.buffer = src; bs.connect(oc.destination); bs.start(0, off, dur);
+  const out = (await oc.startRendering()).getChannelData(0);
+  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const g = pk > 0.001 ? 0.95/pk : 1;
+  let end = out.length; while (end > 1 && Math.abs(out[end-1])*g < 0.004) end--;
+  const bytes = new Uint8Array(end); for (let i=0;i<end;i++) bytes[i] = muEnc(out[i]*g);
+  const fade = Math.min(end, U_RATE*0.02|0); for (let i=0;i<fade;i++) bytes[end-1-i] = muEnc(out[end-1-i]*g*i/fade);
+  return { name: file.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim().slice(0,28) || 'My sound', rate: U_RATE, data: b64(bytes), secs: +(end/U_RATE).toFixed(1) };
+}
+
 // ---------- settings ----------
 const KEY = 'live-reactions.v1';
 const defaults = () => ({face:false, paused:false, map:Object.fromEntries([...GESTURES, ...FACES].map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
 let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (!S.snd || typeof S.snd!=='object') S.snd = {};
+if (!Array.isArray(S.myFx)) S.myFx = [];
+if (!S.bg || typeof S.bg!=='object') S.bg = {};
+const regMyFx = () => { for (const k in EFFECTS) if (k.startsWith('x:')) delete EFFECTS[k]; for (const x of S.myFx) EFFECTS['x:'+x.id] = { label:x.name, snd:'none', where:x.where, my:x }; };
+regMyFx();
 S.map = Object.assign(defaults().map, S.map || {});
 { const d = defaults().map; for (const k in S.map) if (!EFFECTS[S.map[k]]) S.map[k] = d[k] || 'stars';
   if (Array.isArray(S.custom)) for (const c of S.custom) if (!EFFECTS[c.effect]) c.effect = 'stars'; }
 if (!Array.isArray(S.off)) S.off = [];
+if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opt = (k, label, sel) => `<option value="${k}"${k===sel?' selected':''}>${esc(label)}</option>`;
-const fxOptions = sel => opt('none','Nothing',sel) + FX_GROUPS.map(([g,list]) => `<optgroup label="${g}">${list.map(([k,l,,w])=>opt(k,w==='full'?`${l} (full)`:l,sel)).join('')}</optgroup>`).join('');
-const sndOptions = sel => opt('auto','Matching sound',sel) + opt('none','No sound',sel) + `<optgroup label="Sounds">${SOUNDS.map(([k,l])=>opt(k,l,sel)).join('')}</optgroup>`;
-const sndFor = (effect, choice) => !choice || choice==='auto' ? (EFFECTS[effect]?.snd || 'none') : choice;
+const fxOptions = sel => opt('none','Nothing',sel) + (S.myFx.length ? `<optgroup label="Your reactions">${S.myFx.map(x=>opt('x:'+x.id, x.where==='full'?`${x.name} (full)`:x.name, sel)).join('')}</optgroup>` : '') + FX_GROUPS.map(([g,list]) => `<optgroup label="${g}">${list.map(([k,l,,w])=>opt(k,w==='full'?`${l} (full)`:l,sel)).join('')}</optgroup>`).join('');
+const sndOptions = sel => opt('auto','Matching sound',sel) + opt('none','No sound',sel)
+  + (Object.keys(USND).length ? `<optgroup label="Your sounds">${Object.entries(USND).map(([k,u])=>opt('u:'+k,u.name,sel)).join('')}</optgroup>` : '')
+  + SND_GROUPS.map(([g,l]) => `<optgroup label="${g}">${l.map(([k,lb])=>opt(k,lb,sel)).join('')}</optgroup>`).join('');
+const fxSnd = effect => { const v = S.fxSnd?.[effect]; return v && (SND[v] || v==='none' || USND[v.slice(2)]) ? v : (EFFECTS[effect]?.snd || 'none'); };
+const sndFor = (effect, choice) => !choice || choice==='auto' || (choice.startsWith('u:') && !USND[choice.slice(2)]) ? fxSnd(effect) : choice;
+const sndName = k => k==='auto' ? 'Matching sound' : k==='none' ? 'No sound' : k?.startsWith('u:') ? (USND[k.slice(2)]?.name || 'Missing sound') : (SND[k] || 'No sound');
 
 // ---------- status ----------
 let camState = 'off', camErr = '', lastGesture = '', sendState = '';
@@ -428,8 +525,19 @@ const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function renderTryAll(){
-  $('tryAll').innerHTML = FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><div class="chips">${list.map(([k,l,,w])=>`<button data-try="${k}" title="${WHERE[w]}">${esc(l.replace(/ sticker$/,''))}${w==='full'?' <span class="tag">Full</span>':''}</button>`).join('')}</div></div>`).join('');
+  const bgSel = e => { const b = S.bg[e] || {}; return `<select aria-label="Background under ${esc(EFFECTS[e]?.label||'')}" title="Background under it" data-bgc="${esc(e)}">${BG_COLORS.map(([c,l]) => opt(c, c ? l : 'No background', b.a>0 ? b.c : '')).join('')}</select>`; };
+  const bgAmt = e => { const b = S.bg[e]; return b && b.a>0 ? `<label class="bgA">Strength <input type="range" min="0.1" max="0.9" step="0.05" value="${b.a}" data-bga="${esc(e)}" aria-label="Background strength"><span class="num">${Math.round(b.a*100)}%</span></label>` : ''; };
+  const row = (k, l, w) => `<li data-fx="${esc(k)}"><button class="small icon" data-try="${esc(k)}" aria-label="Play ${esc(l)}">${playIcon}</button><span class="nm">${esc(l)}${w==='full'?' <span class="tag">Full</span>':''}</span>${bgSel(k)}${bgAmt(k)}</li>`;
+  $('tryAll').innerHTML = FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><ul class="list fxList">${list.map(([k,l,,w]) => row(k, l, w)).join('')}</ul></div>`).join('');
+  $('myList').className = 'list myList';
+  $('myList').innerHTML = S.myFx.map(x => `<li data-fx="x:${x.id}"><button class="small icon" data-try="x:${x.id}" aria-label="Play ${esc(x.name)}">${playIcon}</button>
+    <span class="nm">${esc(x.name)}<small>${x.kind==='video'?'Video':'Picture'} · <button class="link" data-xren="${x.id}">Rename</button></small></span>
+    <button class="small icon" data-xdel="${x.id}" aria-label="Delete ${esc(x.name)}">${xIcon}</button>
+    <span class="pair"><select aria-label="Where ${esc(x.name)} plays" data-xwhere="${x.id}">${opt('full','Full screen',x.where)}${opt('hand','At my hand',x.where)}</select>
+    <select aria-label="Size of ${esc(x.name)}" data-xscale="${x.id}">${[[0.5,'Small'],[0.75,'Medium'],[1,'Large'],[1.25,'Extra large']].map(([v,l]) => opt(String(v), l, String(x.scale||1))).join('')}</select></span>
+    <span class="pair">${bgSel('x:'+x.id)}<span></span></span>${bgAmt('x:'+x.id)}</li>`).join('') || '';
 }
+
 function syncControls(){
   $('hold').value = S.hold; $('holdV').textContent = (S.hold/1000).toFixed(2)+' s';
   $('strict').value = S.strict; $('strictV').textContent = S.strict<0.11?'strict':S.strict>0.19?'loose':'normal';
@@ -446,6 +554,9 @@ function syncControls(){
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.map) { S.map[t.dataset.map] = t.value; save(); }
+  if (t.dataset.bgc !== undefined) { const e = t.dataset.bgc; if (t.value) { S.bg[e] = { c:t.value, a: S.bg[e]?.a > 0 ? S.bg[e].a : 0.45 }; } else delete S.bg[e]; save(); renderTryAll(); if (t.value) fire(e, null, 'none'); }
+  if (t.dataset.xwhere) { const x = S.myFx.find(x=>x.id===t.dataset.xwhere); if (x) { x.where = t.value; regMyFx(); save(); renderTryAll(); renderGestures(); renderCustom(); syncControls(); } }
+  if (t.dataset.xscale) { const x = S.myFx.find(x=>x.id===t.dataset.xscale); if (x) { x.scale = +t.value; save(); fire('x:'+x.id, null, 'none'); } }
   if (t.dataset.cmap) { const c = S.custom.find(c=>c.id===t.dataset.cmap); if (c) { c.effect = t.value; save(); } }
   if (t.dataset.smap) { S.snd[t.dataset.smap] = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); }
   if (t.dataset.csmap) { const c = S.custom.find(c=>c.id===t.dataset.csmap); if (c) { c.snd = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); } }
@@ -456,6 +567,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.bga) { const b = S.bg[t.dataset.bga]; if (b) { b.a = +t.value; save(); t.nextElementSibling.textContent = Math.round(b.a*100)+'%'; clearTimeout(t._p); t._p = setTimeout(() => fire(t.dataset.bga, null, 'none'), 350); } }
   if (['hold','strict','size','vol'].includes(t.id)) { S[t.id] = +t.value; save(); syncControls(); }
 });
 document.addEventListener('click', e => {
@@ -523,7 +635,7 @@ addEventListener('keydown', e => {
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -536,7 +648,7 @@ $('loadBtn').onclick = () => {
     d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && (Array.isArray(c.pts) || Array.isArray(c.ptsA) || Array.isArray(c.devs)))) && EFFECTS[c.effect]);
     if (!d.snd || typeof d.snd!=='object') d.snd = {};
     if (!Array.isArray(d.off)) d.off = [];
-    Object.assign(S, d); save(); renderGestures(); renderCustom(); syncControls();
+    Object.assign(S, d); if (!Array.isArray(S.myFx)) S.myFx = []; if (!S.bg || typeof S.bg!=='object') S.bg = {}; if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {}; regMyFx(); save(); renderGestures(); renderCustom(); renderTryAll(); renderSounds(); syncControls(); pubMyFxAll();
     $('loadBtn').textContent = 'Loaded!';
   } catch { $('loadBtn').textContent = 'That text did not load. Copy it again.'; }
   setTimeout(()=>$('loadBtn').textContent='Load pasted settings', 2500);
@@ -1049,10 +1161,11 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 function fire(effect, pos, sndChoice){
   if (!effect || effect==='none' || !EFFECTS[effect]) return;
   const snd = S.sound ? sndFor(effect, sndChoice) : 'none';
-  play(effect, pos);
+  const ex = { size:S.size, bg: bgOf(effect), x: EFFECTS[effect].my ? { url:EFFECTS[effect].my.url, kind:EFFECTS[effect].my.kind, where:EFFECTS[effect].my.where, scale:EFFECTS[effect].my.scale||1 } : null };
+  play(effect, pos, ex);
   // On the camera page, sound plays on the stream. "Also play sounds here" lets you hear it too.
   if (snd!=='none' && (!LOCAL || S.hearHere)) sfx(snd, S.vol);
-  if (LOCAL && !OVERLAY) send({ effect, pos: pos || null, snd, vol: S.vol });
+  if (LOCAL && !OVERLAY) send({ effect, pos: pos || null, snd, vol: S.vol, size: S.size, bg: ex.bg, x: ex.x });
 }
 // Chrome and Ecamm meet on a free public message relay (MQTT over WebSocket) on a private channel.
 // Two relays are used at once so one being down does not stop reactions.
@@ -1072,13 +1185,40 @@ async function relayConnect(onMsg, onReady){
   let readied = false;
   clients = BROKERS.map(url => {
     const c = mqtt.connect(url, { reconnectPeriod:2000, connectTimeout:8000, clean:true });
-    c.on('connect', () => { c.subscribe(CHANNEL); if (!readied) { readied = true; onReady?.(); } });
+    c.on('connect', () => { c.subscribe(CHANNEL); if (OVERLAY) { c.subscribe(CHANNEL + '/s/#'); c.subscribe(CHANNEL + '/x'); } if (LOCAL) { pubSounds(c); pubMyFx(c); } if (!readied) { readied = true; onReady?.(); } });
     c.on('message', (t, m) => {
+      if (t === CHANNEL + '/x') { if (OVERLAY) try { for (const u of JSON.parse(m.toString() || '[]')) if (okUrl(u)) media(u, /\.webm$/i.test(u) ? 'video' : 'image'); } catch {} return; }
+      if (t !== CHANNEL) { if (OVERLAY) gotSoundPart(t, m); return; }
       try { const d = JSON.parse(m.toString()); if (!d.id || seen.has(d.id)) return; seen.add(d.id); if (seen.size > 200) seen = new Set(); onMsg(d); } catch {}
     });
     c.on('error', () => {});
     return c;
   });
+}
+// Your own sounds go to the stream widget as kept (retained) messages on <channel>/s/<id>/m (about it) and /0, /1... (the sound in pieces).
+const U_PART = 48000;
+function pubSound(c, id, clear){
+  const u = USND[id], base = `${CHANNEL}/s/${id}/`;
+  if (clear || !u) { for (let i=0;i<6;i++) c.publish(base+i, '', { retain:true }); c.publish(base+'m', '', { retain:true }); return; }
+  const bytes = unb64(u.data), n = Math.ceil(bytes.length/U_PART);
+  for (let i=0;i<n;i++) c.publish(base+i, bytes.subarray(i*U_PART, (i+1)*U_PART), { retain:true });
+  c.publish(base+'m', JSON.stringify({ name:u.name, rate:u.rate, len:bytes.length, n, v:u.v||0 }), { retain:true });
+}
+function pubSounds(c){ for (const id in USND) pubSound(c, id); }
+// The list of your uploaded reactions, so the stream widget loads them before they are needed.
+function pubMyFx(c){ c.publish(CHANNEL + '/x', JSON.stringify(S.myFx.map(x => x.url)), { retain:true }); }
+const pubMyFxAll = () => { for (const c of clients) if (c.connected) pubMyFx(c); };
+const URX = {};
+function gotSoundPart(t, m){
+  const p = t.slice(CHANNEL.length+3).split('/'); if (p.length !== 2 || !/^[a-z0-9]{4,20}$/.test(p[0])) return;
+  const [id, part] = p, r = URX[id] = URX[id] || { parts:{} };
+  if (part === 'm') { if (!m.length) { delete USND[id]; delete UBUF[id]; delete URX[id]; return; } try { r.meta = JSON.parse(m.toString()); } catch { return; } }
+  else if (/^\d$/.test(part)) { if (m.length) r.parts[part] = new Uint8Array(m); else delete r.parts[part]; }
+  const mt = r.meta; if (!mt) return;
+  for (let i=0;i<mt.n;i++) if (!r.parts[i]) return;
+  const bytes = new Uint8Array(mt.len); let o = 0; for (let i=0;i<mt.n;i++) { const pt = r.parts[i].subarray(0, mt.len-o); bytes.set(pt, o); o += pt.length; }
+  if (o !== mt.len) return;
+  USND[id] = { name: mt.name, rate: mt.rate, bytes }; delete UBUF[id];
 }
 function send(d){
   d.id = Math.random().toString(36).slice(2, 10);
@@ -1088,11 +1228,22 @@ function send(d){
   if (!sent) { sendState = 'err'; renderStatus(); return; }
   pending[d.id] = setTimeout(() => { delete pending[d.id]; sendState = 'err'; renderStatus(); }, 3000);
 }
-function play(effect, pos){
-  if (!effect || effect==='none' || (!EFFECTS[effect] && effect!=='ready')) return;
-  const k = S.size * Math.min(W,H)/720;
+function play(effect, pos, ex = {}){
+  const my = ex.x || EFFECTS[effect]?.my;
+  if (!effect || effect==='none' || (!EFFECTS[effect] && effect!=='ready' && !my)) return;
+  const k = (isFinite(ex.size) && ex.size>0 ? Math.min(2, +ex.size) : S.size) * Math.min(W,H)/720;
   const p = pos ? { x:pos.x*W, y:pos.y*H } : { x:W/2, y:H*0.55 };
   const add = o => parts.push(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1, life:4 }, o));
+  // Optional see-through color under the reaction (set per reaction in the Reactions tab).
+  const bg = ex.bg || (OVERLAY ? null : bgOf(effect));
+  if (bg && /^#[0-9a-fA-F]{6}$/.test(bg.c) && bg.a > 0) { parts = parts.filter(o => o.kind!=='tint'); parts.unshift(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1 }, { kind:'tint', c:bg.c, a:Math.min(0.9, +bg.a), life: my?.kind==='video' ? 6 : (TINT_DUR[effect] || 4) })); }
+  if (my && okUrl(my.url)) {
+    const m = media(my.url, my.kind==='video' ? 'video' : 'image'); if (!m) return;
+    if (m.tagName==='VIDEO') { try { m.currentTime = 0; m.play().catch(()=>{}); } catch {} }
+    add({ kind:'media', el:m, full: my.where==='full', x: Math.min(Math.max(p.x, W*0.15), W*0.85), y: Math.min(Math.max(p.y, H*0.2), H*0.8), sc:(+my.scale||1), k, life: m.tagName==='VIDEO' ? (isFinite(m.duration) && m.duration>0 ? Math.min(m.duration, 20) : 20) : 3, spot:1 });
+    if (!animating) { animating = true; last = performance.now(); requestAnimationFrame(tick); }
+    return;
+  }
   if (effect==='balloons') for (let i=0;i<16;i++) add({ kind:'balloon', x:R(0.05,0.95)*W, y:H+R(40,400)*k, vx:0, vy:-R(150,260)*k, r:R(32,52)*k, c:pick(COL), sway:R(0,6), life:6 });
   if (effect==='confetti') for (let i=0;i<140;i++){ const a=R(-Math.PI*0.95,-Math.PI*0.05), s=R(300,900)*k; add({ kind:'rect', x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, g:900*k, drag:0.985, w:R(8,16)*k, h:R(14,26)*k, c:pick(COL), vr:R(-10,10), life:4 }); }
   if (effect==='hearts') for (let i=0;i<22;i++) add({ kind:'heart', x:p.x+R(-80,80)*k, y:p.y+R(-20,60)*k, vx:R(-60,60)*k, vy:-R(120,320)*k, r:R(18,40)*k, c:pick(['#FF3EA5','#FF3EA5','#9B6BFF','#22E4F2']), sway:R(0,6), life:3.2, delay:R(0,0.6) });
@@ -1147,6 +1298,20 @@ function play(effect, pos){
 }
 
 let last = 0;
+// How long the background stays for each reaction (seconds). Anything else: 4.
+const TINT_DUR = { rain:3.4, snow:7, bubbles:5.5, balloons:5.5, kisses:4.5, money:4.5, meteors:3.5, lasers:3.5, fireworks:3.5, cannons:3.5, streamers:4, flames:3.5, redalert:3.5, lightning:2.5, sparkles:4.5, zoomlines:2.5 };
+const BG_COLORS = [['','None'],['#0A0A0A','Dark'],['#0B1A3A','Night blue'],['#2A0F4F','Purple'],['#5A0A14','Red'],['#7A0F4A','Pink'],['#5A4500','Gold'],['#FFFFFF','White']];
+const bgOf = e => { const b = S.bg?.[e]; return b && b.c && b.a > 0 ? { c:b.c, a:b.a } : null; };
+// Uploaded reactions are loaded once and kept.
+const MEDIA = {};
+const okUrl = u => typeof u==='string' && (/^https:\/\/[^\s]+$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(u));
+function media(url, kind){
+  if (MEDIA[url]) return MEDIA[url];
+  let el;
+  if (kind==='video') { el = document.createElement('video'); el.muted = true; el.playsInline = true; el.setAttribute('playsinline',''); el.preload = 'auto'; el.crossOrigin = 'anonymous'; el.src = url; el.load(); }
+  else { el = new Image(); el.decoding = 'async'; el.src = url; }
+  return MEDIA[url] = el;
+}
 
 // ---------- sound effects (made in the browser, no files) ----------
 let AC = null, NOISE = null;
@@ -1157,7 +1322,9 @@ function audio(){
 }
 addEventListener('pointerdown', () => audio(), { once:true });
 function sfx(name, vol){
-  const a = audio(); if (!a || !SND[name]) return;
+  const a = audio(); if (!a || !name) return;
+  if (name.startsWith('u:')) { const b = ubuf(name.slice(2)); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = Math.max(0, Math.min(1, isFinite(vol) ? +vol : 0.7)); s.connect(g); g.connect(a.destination); s.start(a.currentTime + 0.02); return; }
+  if (!SND[name]) return;
   if (!NOISE) { NOISE = a.createBuffer(1, a.sampleRate*3, a.sampleRate); const d = NOISE.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; }
   const out = a.createGain(); out.gain.value = Math.max(0, Math.min(1, isFinite(vol) ? +vol : 0.7)) * 0.9; out.connect(a.destination);
   const t0 = a.currentTime + 0.03, N = m => 440*2**((m-69)/12);
@@ -1166,7 +1333,7 @@ function sfx(name, vol){
     const osc = a.createOscillator(), g = a.createGain(); osc.type = type;
     osc.frequency.setValueAtTime(f0, t0+st); if (f1 && f1!==f0) osc.frequency.exponentialRampToValueAtTime(f1, t0+st+dur);
     let node = osc;
-    if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; osc.connect(f); node = f; }
+    if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t0+st); if (o.lp1) f.frequency.exponentialRampToValueAtTime(o.lp1, t0+st+dur); if (o.q) f.Q.value = o.q; osc.connect(f); node = f; }
     if (o.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vib; lg.gain.value = o.vd || 8; l.connect(lg); lg.connect(osc.frequency); l.start(t0+st); l.stop(t0+st+dur+0.05); }
     env(g, st, dur, peak, o.att); node.connect(g); g.connect(out); osc.start(t0+st); osc.stop(t0+st+dur+0.05);
   };
@@ -1197,6 +1364,80 @@ function sfx(name, vol){
     applause(){ for (let i=0;i<70;i++) noise(R(0,2.2), 0.05, R(0.1,0.3), 'bandpass', R(900,2600), null, 1.2); },
     drum(){ for (let i=0;i<36;i++) noise(i*0.045, 0.05, 0.05+i*0.008, 'bandpass', 1800, null, 0.8); noise(1.65, 1.3, 0.5, 'highpass', 3000); tone('sine', 120, 50, 1.65, 0.5, 0.7); },
     ding(){ tone('sine', N(88), 0, 0, 1.6, 0.35); tone('sine', N(100), 0, 0, 0.7, 0.08); },
+
+    // Party
+    fanfare(){ [[67,0,0.13],[67,0.16,0.13],[67,0.32,0.13],[72,0.5,0.9]].forEach(([m,st,d]) => { tone('sawtooth', N(m), 0, st, d, 0.12, {lp:2200, att:0.02, vib:d>0.5?5:0, vd:3}); tone('sawtooth', N(m-5), 0, st, d, 0.07, {lp:1800, att:0.02}); }); },
+    blowout(){ tone('square', 620, 880, 0, 0.55, 0.08, {lp:2600, vib:28, vd:40, att:0.03}); noise(0, 0.5, 0.06, 'bandpass', 2500, null, 2); },
+    cork(){ noise(0, 0.05, 0.7, 'bandpass', 1600, null, 3, 0.002); tone('sine', 900, 260, 0, 0.07, 0.5, {att:0.002}); noise(0.08, 0.6, 0.08, 'highpass', 5000, null, 0.7, 0.05); },
+    cannon(){ noise(0, 0.35, 0.8, 'lowpass', 3500, 200, 1, 0.003); tone('sine', 110, 40, 0, 0.45, 0.8); for (let i=0;i<14;i++) { const st = 0.25+R(0,1); tone('sine', R(1200,2200), R(600,900), st, 0.06, 0.12); } },
+    kazoo(){ [67,67,69,67,72,71].forEach((m,i) => tone('sawtooth', N(m), 0, i*0.17, i===5?0.45:0.15, 0.14, {lp:1700, q:6, vib:7, vd:6, att:0.02})); },
+    // Crowd
+    bigclap(){ for (let i=0;i<180;i++) noise(R(0,3.4), 0.05, R(0.08,0.28), 'bandpass', R(800,2800), null, 1.2); noise(0, 3.6, 0.08, 'bandpass', 1500, null, 0.6, 0.4); },
+    cheer(){ noise(0, 2.6, 0.25, 'bandpass', 1100, 1400, 0.8, 0.35); for (let i=0;i<7;i++) { const f = R(320,560), st = R(0,0.6); tone('sawtooth', f, f*R(1.4,1.8), st, R(0.8,1.5), 0.05, {lp:1300, q:3, vib:R(5,7), vd:8, att:0.15}); } for (let i=0;i<40;i++) noise(R(0.3,2.4), 0.05, R(0.05,0.15), 'bandpass', R(900,2400), null, 1.2); },
+    stomp(){ [0,0.42,1.25,1.67].forEach((st,i) => { const t = (i%2)*0 + st; tone('sine', 90, 45, t, 0.18, 0.9); noise(t, 0.12, 0.35, 'lowpass', 400); tone('sine', 90, 45, t+0.21, 0.18, 0.9); noise(t+0.21, 0.12, 0.35, 'lowpass', 400); if (i%2) {} }); [0.42+0.42, 1.67+0.42].forEach(t => { for (let k=0;k<14;k++) noise(t+R(0,0.04), 0.07, 0.25, 'bandpass', R(1000,2400), null, 1.3); }); },
+    ooh(){ for (let i=0;i<6;i++) { const f = R(250,340); tone('sawtooth', f, f*1.35, R(0,0.08), 1.2, 0.06, {lp:800, q:4, vib:5, vd:4, att:0.18}); } },
+    gasp(){ noise(0, 0.45, 0.4, 'bandpass', 1300, 2600, 2, 0.08); noise(0, 0.4, 0.15, 'bandpass', 600, 900, 3, 0.08); },
+    boo(){ for (let i=0;i<6;i++) { const f = R(150,210); tone('sawtooth', f, f*0.82, R(0,0.1), 1.5, 0.07, {lp:600, q:3, vib:R(4,6), vd:5, att:0.15}); } },
+    // Cartoon
+    spring(){ tone('triangle', 180, 900, 0, 0.55, 0.45, {vib:22, vd:140}); },
+    slideup(){ tone('sine', 320, 1700, 0, 0.7, 0.35, {vib:6, vd:6, att:0.03}); },
+    slidedown(){ tone('sine', 1700, 320, 0, 0.7, 0.35, {vib:6, vd:6, att:0.03}); },
+    bonk(){ tone('sine', 650, 180, 0, 0.14, 0.7, {att:0.002}); tone('square', 1300, 900, 0, 0.04, 0.08, {lp:4000, att:0.002}); noise(0, 0.04, 0.3, 'bandpass', 3000, null, 2, 0.002); },
+    zip(){ tone('sawtooth', 220, 2400, 0, 0.18, 0.15, {lp:4000}); noise(0, 0.18, 0.15, 'bandpass', 900, 5000, 2); },
+    splat(){ noise(0, 0.4, 0.8, 'lowpass', 2400, 180, 1, 0.003); tone('sine', 220, 55, 0, 0.3, 0.5, {att:0.003}); },
+    squeak(){ tone('sine', 1800, 2700, 0, 0.11, 0.3); tone('sine', 2500, 1700, 0.14, 0.12, 0.3); },
+    honk(){ for (const st of [0, 0.3]) { tone('sawtooth', 310, 290, st, 0.24, 0.22, {lp:1500, q:4, att:0.01}); tone('square', 620, 600, st, 0.24, 0.05, {lp:2000}); } },
+    wobble(){ tone('sine', 420, 400, 0, 1.1, 0.4, {vib:9, vd:160, att:0.03}); },
+    fall(){ tone('sine', 2400, 280, 0, 1.3, 0.22, {att:0.03}); tone('sine', 150, 35, 1.32, 1, 0.9); noise(1.32, 0.8, 0.5, 'lowpass', 1100, 80, 1, 0.005); },
+    tiptoe(){ [72,76,72,76,74,77,74,77].forEach((m,i) => tone('triangle', N(m), 0, i*0.14, 0.1, 0.3, {att:0.003})); },
+    uhoh(){ tone('sawtooth', N(67), 0, 0, 0.24, 0.14, {lp:1500, att:0.02}); tone('sawtooth', N(62), 0, 0.3, 0.55, 0.14, {lp:1300, vib:5, vd:4, att:0.02}); },
+    // Game
+    powerup(){ [60,64,67,72,76,79,84,88].forEach((m,i) => tone('square', N(m), 0, i*0.05, 0.08, 0.08, {lp:5000, att:0.003})); },
+    levelup(){ [72,76,79].forEach((m,i) => tone('square', N(m), 0, i*0.09, 0.09, 0.08, {lp:5000})); tone('square', N(84), 0, 0.27, 0.6, 0.08, {lp:5000, vib:6, vd:6}); tone('triangle', N(72), 0, 0.27, 0.6, 0.15); },
+    oneup(){ [76,79,88,84,86,91].forEach((m,i) => tone('square', N(m), 0, i*0.08, 0.1, 0.08, {lp:5500, att:0.003})); },
+    jump(){ tone('square', 260, 980, 0, 0.16, 0.1, {lp:4000, att:0.003}); },
+    correct(){ tone('sine', N(84), 0, 0, 0.25, 0.3); tone('sine', N(91), 0, 0.12, 0.7, 0.3); },
+    buzzer(){ tone('sawtooth', 110, 0, 0, 0.8, 0.2, {lp:1300}); tone('square', 116, 0, 0, 0.8, 0.12, {lp:1000}); },
+    countdown(){ for (let i=0;i<3;i++) tone('square', 880, 0, i*0.5, 0.14, 0.09, {lp:4000}); tone('square', 1760, 0, 1.5, 0.6, 0.09, {lp:4000}); },
+    ringbell(){ for (let i=0;i<3;i++) for (const [r,p] of [[1,0.25],[2.76,0.1],[5.4,0.05]]) tone('sine', 820*r, 0, i*0.28, 1.2, p, {att:0.002}); },
+    blip(){ tone('square', 1250, 0, 0, 0.06, 0.1, {lp:5000, att:0.002}); },
+    explode(){ noise(0, 1, 0.7, 'lowpass', 3000, 90, 1, 0.003); tone('square', 120, 30, 0, 0.6, 0.15, {lp:1200}); },
+    gameover(){ [72,67,64].forEach((m,i) => tone('square', N(m), 0, i*0.22, 0.2, 0.08, {lp:3000})); [57,56,55].forEach((m,i) => tone('square', N(m), 0, 0.7+i*0.3, i===2?0.8:0.28, 0.09, {lp:2000, vib:i===2?5:0, vd:4})); },
+    // Music
+    jingle(){ [72,76,79,84,79,84].forEach((m,i) => { tone('triangle', N(m), 0, i*0.11, i===5?0.6:0.12, 0.25); tone('sine', N(m+12), 0, i*0.11, 0.1, 0.05); }); },
+    harp(){ [60,62,64,67,69,72,74,76,79,81,84,86,88].forEach((m,i) => tone('triangle', N(m), 0, i*0.045, 1.4, 0.13, {att:0.003})); },
+    chord(){ [48,60,64,67,72].forEach((m,i) => { tone('triangle', N(m), 0, i*0.02, 2.2, 0.16, {att:0.004}); tone('sine', N(m+12), 0, i*0.02, 0.8, 0.04, {att:0.004}); }); },
+    rimshot(){ tone('sine', 220, 140, 0, 0.16, 0.6); tone('sine', 180, 110, 0.16, 0.16, 0.6); noise(0, 0.05, 0.2, 'bandpass', 1500, null, 1); noise(0.38, 0.06, 0.4, 'bandpass', 2000, null, 1.5); tone('sine', 300, 180, 0.38, 0.1, 0.4); noise(0.38, 1.4, 0.3, 'highpass', 6500, null, 0.7, 0.003); },
+    dramatic(){ [[0,0.28,0],[0.34,0.28,0],[0.68,1.6,-1]].forEach(([st,d,sh]) => { for (const m of [43,50,55]) tone('sawtooth', N(m+sh), 0, st, d, 0.09, {lp:900, att:0.02, vib:d>1?5:0, vd:3}); }); tone('sine', 55, 40, 0.68, 1.4, 0.4); },
+    suspense(){ for (const m of [55,56]) tone('sawtooth', N(m), 0, 0, 2.4, 0.07, {lp:1200, vib:11, vd:4, att:0.5}); tone('sawtooth', N(43), 0, 0, 2.4, 0.06, {lp:500, att:0.6}); },
+    bassdrop(){ tone('sine', 420, 38, 0, 1.3, 0.8, {att:0.01}); tone('sawtooth', 210, 30, 0, 1.3, 0.12, {lp:400}); noise(0, 0.6, 0.2, 'lowpass', 600, 60); },
+    scratch(){ for (const [st, f0, f1] of [[0,700,2600],[0.16,2600,500],[0.34,600,2200]]) { noise(st, 0.15, 0.5, 'bandpass', f0, f1, 4, 0.01); tone('sawtooth', f0/4, f1/4, st, 0.15, 0.06, {lp:1500}); } },
+    womp(){ tone('sawtooth', N(55), 0, 0, 0.45, 0.2, {lp:300, lp1:1600, q:6, att:0.03}); tone('sawtooth', N(51), 0, 0.5, 0.9, 0.2, {lp:300, lp1:1500, q:6, att:0.03, vib:5, vd:3}); },
+    // Magic
+    wand(){ for (let i=0;i<18;i++) tone('sine', N(80+i+Math.floor(R(0,4))), 0, i*0.035, 0.3, 0.1); noise(0, 0.7, 0.12, 'bandpass', 1500, 9000, 2, 0.2); },
+    shimmer(){ for (let i=0;i<10;i++) tone('sine', N(84+[0,4,7,11,12,16][i%6]), 0, R(0,0.4), 2.2, 0.05, {att:0.6, vib:R(4,7), vd:5}); },
+    fairy(){ for (let i=0;i<22;i++) tone('sine', N(100-i+Math.floor(R(-2,2))), 0, i*0.05, 0.25, 0.08); },
+    bell(){ for (const [r,p,d] of [[1,0.3,2.4],[2.76,0.1,1.2],[5.4,0.05,0.6],[0.5,0.08,2.4]]) tone('sine', 660*r, 0, 0, d, p, {att:0.003}); },
+    choir(){ for (const m of [60,64,67,72,76]) { tone('sawtooth', N(m), 0, 0, 2.6, 0.045, {lp:1400, q:2, att:0.6, vib:5, vd:3}); tone('sawtooth', N(m)*1.004, 0, 0, 2.6, 0.035, {lp:1400, att:0.6}); } },
+    poof(){ noise(0, 0.45, 0.6, 'bandpass', 1400, 250, 1.2, 0.02); for (let i=0;i<5;i++) tone('sine', N(90+Math.floor(R(0,8))), 0, 0.15+R(0,0.25), 0.2, 0.06); },
+    teleport(){ tone('square', 180, 2200, 0, 0.6, 0.07, {lp:4500, vib:38, vd:120}); tone('sine', 2200, 180, 0.6, 0.4, 0.15, {vib:30, vd:90}); },
+    // Nature
+    wind(){ noise(0, 3, 0.35, 'bandpass', 350, 900, 3, 1); noise(0.6, 2.3, 0.2, 'bandpass', 900, 380, 4, 0.8); },
+    birds(){ for (let i=0;i<9;i++) { const st = R(0,2.2), f = R(2400,3600); tone('sine', f, f*R(1.2,1.6), st, 0.07, 0.15); tone('sine', f*1.2, f*0.9, st+0.09, 0.06, 0.12); } },
+    wave(){ noise(0, 3, 0.45, 'lowpass', 300, 2400, 0.7, 1.3); noise(1.4, 1.6, 0.18, 'highpass', 3500, null, 0.7, 0.4); },
+    crickets(){ for (let g=0;g<6;g++) for (let i=0;i<4;i++) tone('sine', 4600, 0, g*0.45+i*0.04, 0.025, 0.07, {att:0.003}); },
+    fire(){ noise(0, 3, 0.18, 'lowpass', 500, null, 0.7, 0.4); for (let i=0;i<45;i++) noise(R(0,2.9), 0.02, R(0.1,0.4), 'highpass', R(1500,5000), null, 1, 0.001); },
+    heartbeat(){ for (let i=0;i<3;i++) { tone('sine', 65, 45, i*0.85, 0.14, 0.9); tone('sine', 60, 42, i*0.85+0.22, 0.14, 0.7); } },
+    // Tech and alerts
+    swoosh(){ noise(0, 0.35, 0.5, 'bandpass', 600, 4500, 1.5, 0.12); },
+    ping(){ tone('sine', N(91), 0, 0, 0.3, 0.25); tone('sine', N(96), 0, 0.1, 0.7, 0.25); },
+    shutter(){ noise(0, 0.03, 0.6, 'bandpass', 3200, null, 1.5, 0.001); noise(0.08, 0.05, 0.4, 'bandpass', 2200, null, 1.5, 0.001); tone('sine', 1500, 800, 0, 0.03, 0.15); },
+    typing(){ let t = 0; for (let i=0;i<14;i++) { t += R(0.06,0.13); noise(t, 0.025, R(0.3,0.5), 'highpass', R(2500,4000), null, 1, 0.001); tone('square', 180, 0, t, 0.02, 0.04, {lp:800}); } tone('sine', N(96), 0, t+0.18, 0.8, 0.2); },
+    robot(){ for (let i=0;i<8;i++) tone('square', R(300,1400), 0, i*0.08, 0.07, 0.08, {lp:3000, att:0.003}); },
+    siren(){ tone('sawtooth', 900, 0, 0, 2.6, 0.1, {lp:2600, vib:1.3, vd:320, att:0.1}); },
+    tick(){ for (let i=0;i<6;i++) { noise(i*0.4, 0.02, 0.5, 'bandpass', i%2?2600:3400, null, 4, 0.001); tone('sine', i%2?1800:2300, 0, i*0.4, 0.03, 0.08, {att:0.001}); } },
+    powerdown(){ tone('sawtooth', 900, 50, 0, 1.1, 0.13, {lp:2500, lp1:200}); tone('sine', 450, 30, 0, 1.1, 0.3); },
+    glitch(){ for (let i=0;i<10;i++) { const st = i*0.05+R(0,0.02); if (Math.random()<0.5) tone('square', R(80,2500), R(80,2500), st, 0.04, 0.1, {lp:6000, att:0.001}); else noise(st, 0.04, 0.3, 'bandpass', R(500,6000), null, 3, 0.001); } },
     alarm(){ for (let i=0;i<3;i++) { tone('square', 880, 0, i*0.5, 0.24, 0.08, {lp:3000}); tone('square', 660, 0, i*0.5+0.25, 0.24, 0.08, {lp:3000}); } }
   };
   try { S_[name](); } catch {}
@@ -1246,7 +1487,18 @@ function tick(now){
     ctx.globalAlpha = Math.max(0, fade);
     ctx.fillStyle = o.c; ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 3;
     const sx = o.sway ? Math.sin(o.t*2+o.sway)*20 : 0;
-    if (o.kind==='balloon') {
+    if (o.kind==='tint') {
+      ctx.globalAlpha = o.a * Math.max(0, Math.min(1, o.t/0.4, (o.life-o.t)/0.7)); ctx.fillStyle = o.c; ctx.fillRect(0,0,W,H);
+    } else if (o.kind==='media') {
+      const el = o.el, vw = el.videoWidth || el.naturalWidth, vh = el.videoHeight || el.naturalHeight;
+      if (el.tagName==='VIDEO' && (el.ended || (o.t > 0.5 && el.paused))) return false;
+      if (vw && vh) {
+        const pop = still ? 1 : Math.min(1, o.t/0.25), sc = o.full ? Math.min(W/vw, H/vh) * o.sc : (H*0.42*o.k*720/Math.min(W,H)/vh) * o.sc;
+        const z = sc * (still ? 1 : 0.6 + 0.4*pop + (pop<1 ? 0 : 0)), w = vw*z, h = vh*z, cx = o.full ? W/2 : o.x, cy = o.full ? H/2 : o.y;
+        ctx.globalAlpha = Math.max(0, Math.min(1, pop, (o.life-o.t)/0.4));
+        try { ctx.drawImage(el, cx-w/2, cy-h/2, w, h); } catch {}
+      }
+    } else if (o.kind==='balloon') {
       const x=o.x+sx, y=o.y;
       ctx.strokeStyle='#F5F5F7'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x, y+o.r*1.2); ctx.quadraticCurveTo(x+Math.sin(o.t*3)*10, y+o.r*2, x, y+o.r*2.8); ctx.stroke();
       ctx.fillStyle=o.c; ctx.beginPath(); ctx.ellipse(x, y, o.r*0.85, o.r, 0, 0, 7); ctx.fill();
@@ -1365,13 +1617,169 @@ function tick(now){
   if (parts.length || stickers.length) requestAnimationFrame(tick); else { animating = false; ctx.clearRect(0,0,W,H); }
 }
 
+
+// ---------- your own reactions (uploaded to Everybody Play, played from there on the stream) ----------
+const API = /(^|\.)everybodyplay\.live$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) && location.protocol==='https:' || /^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? location.origin : '';
+const RID = /^lr-[a-f0-9]{16,40}$/.test(TOPIC) ? 'lr' + TOPIC.slice(3) : '';
+let XKEY = '';
+async function xKey(){ if (!XKEY) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('live-reactions-upload:' + TOPIC)); XKEY = [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join(''); } return XKEY; }
+const CAN_UP = !!(API && RID && LOCAL);
+if (!CAN_UP) { $('myUpRow').hidden = true; $('myHelp').textContent = RID ? 'You can upload your own reactions on the Everybody Play copy of this page (everybodyplay.live/reactions).' : 'Your own reactions can be uploaded on the hosted page at everybodyplay.live/reactions.'; }
+else fetch(`${API}/api/room/${RID}/touch`, { method:'POST' }).catch(()=>{});
+$('myUp').onclick = () => $('myFile').click();
+$('myFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const ext = (f.name.match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase();
+  if (!['.webm','.gif','.png','.webp'].includes(ext)) { $('myMsg').textContent = 'Pick a WebM, GIF, PNG or WebP file.'; return; }
+  if (f.size > 15*1024*1024) { $('myMsg').textContent = `That file is ${(f.size/1048576).toFixed(1)} MB. Reactions can be up to 15 MB.`; return; }
+  $('myMsg').innerHTML = '<span class="loading"><i></i><i></i><i></i></span> Uploading';
+  try {
+    const r = await fetch(`${API}/api/room/${RID}/asset?slot=reaction&name=${encodeURIComponent('r'+ext)}`, { method:'POST', headers:{ 'X-Show-Key': await xKey() }, body:f });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.error || "Couldn't upload that file. Try again.");
+    const x = { id: Date.now().toString(36), name: f.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim().slice(0,24) || 'My reaction', url: API + j.url, kind: ext==='.webm' ? 'video' : 'image', where:'full', scale:1 };
+    S.myFx.push(x); regMyFx(); save(); renderTryAll(); renderGestures(); renderCustom(); syncControls(); pubMyFxAll();
+    $('myMsg').textContent = `${x.name} added. Pick it as the reaction for any gesture or move.`;
+    fire('x:'+x.id, null, 'none');
+  } catch (x) { $('myMsg').textContent = x.message; }
+});
+$('myList').addEventListener('click', async e => {
+  const d = e.target.closest('[data-xdel]'), rn = e.target.closest('[data-xren]');
+  if (d) {
+    const x = S.myFx.find(x=>x.id===d.dataset.xdel); if (!x) return;
+    S.myFx = S.myFx.filter(y => y!==x); const k = 'x:'+x.id;
+    for (const g in S.map) if (S.map[g]===k) S.map[g] = 'none';
+    for (const c of S.custom) if (c.effect===k) c.effect = 'none';
+    delete S.bg[k]; regMyFx(); save(); renderTryAll(); renderGestures(); renderCustom(); syncControls(); pubMyFxAll();
+    $('myMsg').textContent = `${x.name} deleted. Gestures that used it are set to Nothing.`;
+    if (CAN_UP && x.url.startsWith(API)) fetch(x.url, { method:'DELETE', headers:{ 'X-Show-Key': await xKey() } }).catch(()=>{});
+  }
+  if (rn) {
+    const x = S.myFx.find(x=>x.id===rn.dataset.xren); if (!x) return;
+    const nm = rn.closest('li').querySelector('.nm'); nm.innerHTML = `<input type="text" class="renIn" maxlength="24" aria-label="New name" value="${esc(x.name)}">`;
+    const inp = nm.querySelector('input'); inp.focus(); inp.select(); let fin = false;
+    const done = ok => { if (fin) return; fin = true; if (ok && inp.value.trim()) { x.name = inp.value.trim(); regMyFx(); save(); } renderTryAll(); renderGestures(); renderCustom(); syncControls(); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') done(true); if (e.key==='Escape') done(false); });
+    inp.addEventListener('blur', () => done(true), { once:true });
+  }
+});
+
+// ---------- Sounds tab: hear every sound and pick it in one place ----------
+let sCat = 'all', sTgt = '';
+function sTargets(){
+  const t = [];
+  for (const [id, name] of orderedGestures()) if (!S.off.includes(id)) t.push(['g:'+id, name, 'Gestures']);
+  if (S.face) for (const [id, name] of FACES) if (!S.off.includes(id)) t.push(['g:'+id, name, 'Face']);
+  for (const c of S.custom) t.push(['c:'+c.id, c.name, 'My moves']);
+  for (const x of S.myFx) t.push(['f:x:'+x.id, x.name, 'Reactions (their matching sound)']);
+  for (const [, list] of FX_GROUPS) for (const [k, l] of list) t.push(['f:'+k, l, 'Reactions (their matching sound)']);
+  return t;
+}
+function sGet(tg){
+  const [k, id] = [tg.slice(0,1), tg.slice(2)];
+  if (k==='g') return S.snd[id] || 'auto';
+  if (k==='c') return S.custom.find(c=>c.id===id)?.snd || 'auto';
+  if (k==='f') return S.fxSnd[id] || 'auto';
+}
+function sSet(tg, v){
+  const [k, id] = [tg.slice(0,1), tg.slice(2)];
+  if (k==='g') S.snd[id] = v;
+  if (k==='c') { const c = S.custom.find(c=>c.id===id); if (c) c.snd = v; }
+  if (k==='f') { if (v==='auto') delete S.fxSnd[id]; else S.fxSnd[id] = v; }
+  save(); renderGestures(); renderCustom();
+}
+const sEffectOf = tg => { const [k, id] = [tg.slice(0,1), tg.slice(2)]; return k==='f' ? id : k==='g' ? S.map[id] : S.custom.find(c=>c.id===id)?.effect; };
+function renderSounds(keepFocus){
+  const t = sTargets(); if (!t.some(x => x[0]===sTgt)) sTgt = t[0]?.[0] || '';
+  let gs = '', last = '';
+  for (const [k, name, g] of t) { if (g!==last) { if (last) gs += '</optgroup>'; gs += `<optgroup label="${esc(g)}">`; last = g; } gs += opt(k, name, sTgt); }
+  $('sTarget').innerHTML = gs + (last ? '</optgroup>' : '');
+  const cur = sGet(sTgt) || 'auto', fx = sEffectOf(sTgt);
+  const real = cur==='auto' ? fxSnd(fx) : cur;
+  $('sNow').innerHTML = sTgt.startsWith('f:') ? `Plays with any gesture or move that uses this reaction and is set to Matching sound. Now: <b>${esc(cur==='auto' ? sndName(EFFECTS[fx]?.snd || 'none')+' (built in)' : sndName(cur))}</b>`
+    : `Reaction: <b>${esc(EFFECTS[fx]?.label || 'Nothing')}</b>. Sound now: <b>${esc(cur==='auto' ? 'Matching sound ('+sndName(real)+')' : sndName(cur))}</b>`;
+  const cats = [['all','All'], ...(Object.keys(USND).length ? [['mine','Your sounds']] : []), ...SND_GROUPS.map(([g]) => [g, g])];
+  if (!cats.some(c => c[0]===sCat)) sCat = 'all';
+  $('sCats').innerHTML = cats.map(([k, l]) => `<button class="small" data-scat="${esc(k)}" aria-pressed="${k===sCat}">${esc(l)}</button>`).join('');
+  const q = $('sFind').value.trim().toLowerCase();
+  const rows = [];
+  const item = (k, label, sub, extra='') => `<li tabindex="-1" data-s="${esc(k)}" class="${k===cur?'on':''}" role="option" aria-selected="${k===cur}"><button class="small icon" data-shear="${esc(k)}" aria-label="Play ${esc(label)}" tabindex="-1">${playIcon}</button><span class="nm">${esc(label)}${sub?`<small>${sub}</small>`:''}</span><button class="small use" data-suse="${esc(k)}" tabindex="-1">${k===cur?'&#10003; Picked':'Use'}</button>${extra}</li>`;
+  const hit = l => !q || l.toLowerCase().includes(q);
+  if (sCat==='all' && !q) { rows.push(item('auto', 'Matching sound', esc(sTgt.startsWith('f:') ? 'The built-in sound for this reaction' : 'Changes with the reaction')), item('none', 'No sound', '')); }
+  if ((sCat==='all' || sCat==='mine') && Object.keys(USND).length) {
+    const l = Object.entries(USND).filter(([, u]) => hit(u.name));
+    if (l.length) rows.push('<li class="sg" aria-hidden="true">Your sounds</li>', ...l.map(([id, u]) => item('u:'+id, u.name, `${u.secs ? u.secs+' s · ' : ''}<button class="link" data-uren="${id}">Rename</button> · <button class="link" data-udel="${id}">Delete</button>`)));
+  }
+  for (const [g, list] of SND_GROUPS) {
+    if (sCat!=='all' && sCat!==g) continue;
+    const l = list.filter(([, lb]) => hit(lb)); if (!l.length) continue;
+    rows.push(`<li class="sg" aria-hidden="true">${esc(g)}</li>`, ...l.map(([k, lb]) => item(k, lb, '')));
+  }
+  $('sList').innerHTML = rows.join('') || '<li class="sg">No sounds match that search.</li>';
+  if (keepFocus) { const li = $('sList').querySelector(`[data-s="${CSS.escape(keepFocus)}"]`); if (li) li.focus({ preventScroll:true }); }
+  const f = $('sList').querySelector('li.on') || $('sList').querySelector('li[data-s]'); if (f && !keepFocus) f.tabIndex = 0;
+}
+function sPlay(k, li){
+  if (k==='none') return;
+  hear(k==='auto' ? fxSnd(sEffectOf(sTgt)) : k);
+  $('sList').querySelectorAll('li.cur').forEach(x => x.classList.remove('cur'));
+  if (li) { li.classList.add('cur'); $('sList').querySelectorAll('li[data-s]').forEach(x => x.tabIndex = -1); li.tabIndex = 0; }
+}
+function sUse(k){ sSet(sTgt, k); renderSounds(k); $('sMsg').textContent = `${sndName(k)} picked for ${$('sTarget').selectedOptions[0]?.textContent || 'it'}.`; }
+$('sTarget').addEventListener('change', e => { sTgt = e.target.value; renderSounds(); });
+const sStep = d => { const o = [...$('sTarget').options], i = o.findIndex(x => x.value===sTgt); const n = o[(i + d + o.length) % o.length]; if (n) { sTgt = n.value; renderSounds(); } };
+$('sPrev').onclick = () => sStep(-1); $('sNext').onclick = () => sStep(1);
+$('sFind').addEventListener('input', () => renderSounds());
+$('sCats').addEventListener('click', e => { const b = e.target.closest('[data-scat]'); if (b) { sCat = b.dataset.scat; renderSounds(); } });
+$('sList').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-uren]')) { const id = t.closest('[data-uren]').dataset.uren; const u = USND[id]; if (!u) return;
+    const nm = t.closest('li').querySelector('.nm'); nm.innerHTML = `<input type="text" class="renIn" maxlength="28" aria-label="New name" value="${esc(u.name)}">`;
+    const inp = nm.querySelector('input'); inp.focus(); inp.select(); let fin = false;
+    const done = ok => { if (fin) return; fin = true; if (ok && inp.value.trim()) { u.name = inp.value.trim(); u.v = (u.v||0)+1; saveU(); for (const c of clients) if (c.connected) pubSound(c, id); } renderSounds(); renderGestures(); renderCustom(); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') done(true); if (e.key==='Escape') done(false); });
+    inp.addEventListener('click', e => e.stopPropagation()); inp.addEventListener('blur', () => done(true), { once:true }); return; }
+  if (t.closest('[data-udel]')) { const id = t.closest('[data-udel]').dataset.udel; const u = USND[id]; if (!u) return;
+    delete USND[id]; delete UBUF[id]; saveU(); for (const c of clients) if (c.connected) pubSound(c, id, true);
+    $('sMsg').textContent = `${u.name} deleted. Anything that used it plays its matching sound now.`; renderSounds(); renderGestures(); renderCustom(); return; }
+  if (t.closest('input')) return;
+  const use = t.closest('[data-suse]'); if (use) { sUse(use.dataset.suse); sPlay(use.dataset.suse); return; }
+  const li = t.closest('li[data-s]'); if (li) { sPlay(li.dataset.s, li); li.focus({ preventScroll:true }); }
+});
+$('sList').addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  const li = e.target.closest('li[data-s]'); if (!li) return;
+  const all = [...$('sList').querySelectorAll('li[data-s]')], i = all.indexOf(li);
+  const go = j => { const n = all[Math.max(0, Math.min(all.length-1, j))]; if (n && n!==li) { e.preventDefault(); sPlay(n.dataset.s, n); n.focus(); n.scrollIntoView({ block:'nearest' }); } };
+  if (e.key==='ArrowDown') go(i+1); else if (e.key==='ArrowUp') go(i-1); else if (e.key==='Home') go(0); else if (e.key==='End') go(all.length-1);
+  else if (e.key==='Enter') { e.preventDefault(); sUse(li.dataset.s); } else if (e.key===' ') { e.preventDefault(); sPlay(li.dataset.s, li); }
+});
+$('sUp').onclick = () => $('sFile').click();
+$('sFile').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  let added = 0, last = '', err = '';
+  for (const f of files) {
+    if (Object.keys(USND).length >= U_COUNT) { err = `You can keep up to ${U_COUNT} of your own sounds. Delete one to add more.`; break; }
+    $('sMsg').innerHTML = `<span class="loading"><i></i><i></i><i></i></span> Getting ${esc(f.name)} ready`;
+    try {
+      const u = await makeUserSound(f), id = Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+      USND[id] = u; if (!saveU()) { delete USND[id]; err = 'This browser is out of room for sounds. Delete one, or use shorter sounds.'; break; }
+      for (const c of clients) if (c.connected) pubSound(c, id);
+      added++; last = 'u:'+id;
+    } catch (x) { err = x.message || "Couldn't add that sound. Try another file."; }
+  }
+  if (added) { sCat = 'mine'; $('sFind').value = ''; renderSounds(last); hear(last); renderGestures(); renderCustom(); }
+  $('sMsg').textContent = err || (added ? `Added ${added===1 ? USND[last.slice(2)].name : added+' sounds'}. Pick a reaction above and click Use. Sounds longer than ${U_MAX} seconds are cut to the first ${U_MAX}.` : '');
+});
+
+if (/[?&]lrtest\b/.test(location.search)) window.LR = { SOUNDS, sfx, fire, get S(){ return S; }, get USND(){ return USND; }, get parts(){ return parts; } };
 // ---------- boot ----------
 S.live = false;
 if (!OVERLAY) document.body.classList.add('app');
-renderGestures(); renderCustom(); renderTryAll(); syncControls(); renderStatus(); recHelp();
+renderGestures(); renderCustom(); renderTryAll(); renderSounds(); syncControls(); renderStatus(); recHelp();
 showTab(S.tab || 'gestures'); resize();
 $('hearRow').hidden = !LOCAL;
-if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.`;
+if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its reaction. Pick sounds in the Sounds tab, or with the sound menu under each gesture.`;
 if (HOSTED) {
   $('setupEcamm').remove(); $('setupHosted').hidden = false;
   $('camHelp').textContent = 'Pick your real webcam. A virtual camera from your streaming app also works, but it includes this overlay.';
@@ -1385,7 +1793,7 @@ if (HOSTED) {
 if (OVERLAY) {
   // Ecamm side: no panel, no camera. Play what Chrome sends.
   $('app').remove(); document.body.classList.remove('app'); resize();
-  relayConnect(d => { if (EFFECTS[d.effect]) { play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null); if (SND[d.snd]) sfx(d.snd, d.vol); } }, () => play('ready'));
+  relayConnect(d => { if (EFFECTS[d.effect] || (typeof d.effect==='string' && d.effect.startsWith('x:') && d.x)) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null, d); if (typeof d.snd === 'string' && d.snd !== 'none') sfx(d.snd, d.vol); }, () => play('ready'));
 } else {
   if (S.camOn) startCam();
   if (LOCAL) relayConnect(d => { if (pending[d.id]) { clearTimeout(pending[d.id]); delete pending[d.id]; sendState = 'ok'; renderStatus(); } });
