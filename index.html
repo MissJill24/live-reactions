@@ -107,7 +107,10 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 .list .nm{font-weight:700;font-size:15px;line-height:1.2}
 .list .nm small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .list select{min-height:40px;font-size:14px}
+#pauseBtn[aria-pressed="true"]{background:var(--pink);color:var(--on);border-color:var(--edge)}
+.pill.paused{background:var(--pink);color:var(--on);border-color:var(--pink)}
 button.link{min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--cyanT);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.renIn{min-height:36px!important;font-size:15px!important}
 .grip{width:32px;min-height:44px;padding:0;border:0;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:12px}
 .grip:hover{color:var(--ink)}
 .grip:active{cursor:grabbing}
@@ -165,6 +168,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
       <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
       <button role="tab" data-tab="setup" aria-selected="false">Set up</button>
     </nav>
+    <button class="small" id="pauseBtn" aria-pressed="false" title="Pause or resume reactions (P key)">Pause</button>
     <button class="small" id="themeBtn"></button>
   </header>
 
@@ -202,6 +206,8 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
             <label style="flex:1 1 150px">Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
             <label style="flex:1 1 150px">Reaction<select id="poseFx"></select></label>
           </div>
+          <label class="toggle"><input type="checkbox" id="recFace"> Also match my face (the expression you make while recording)</label>
+          <p class="muted">With this on, the move only plays when your face matches too, so it won't fire by accident.</p>
           <div class="row"><button class="primary" id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
           <p class="muted" id="closest"></p>
         </section>
@@ -352,9 +358,13 @@ const FACES = [
   ['Face_puff', 'Puffed cheeks', 'bubbles', b => (b.cheekPuff||0) > 0.5]
 ];
 
+// The expression parts compared when a move also needs a matching face.
+const FV = ['jawOpen','mouthSmileLeft','mouthSmileRight','mouthFrownLeft','mouthFrownRight','mouthPucker','mouthFunnel','browInnerUp','browOuterUpLeft','browOuterUpRight','browDownLeft','browDownRight','eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','cheekPuff'];
+const FV_SWAP = FV.map(k => FV.indexOf(k.includes('Left') ? k.replace('Left','Right') : k.includes('Right') ? k.replace('Right','Left') : k));
+
 // ---------- settings ----------
 const KEY = 'live-reactions.v1';
-const defaults = () => ({face:false, map:Object.fromEntries([...GESTURES, ...FACES].map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
+const defaults = () => ({face:false, paused:false, map:Object.fromEntries([...GESTURES, ...FACES].map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
 let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (!S.snd || typeof S.snd!=='object') S.snd = {};
@@ -376,7 +386,8 @@ function renderStatus(){
     : camState==='loading' ? '<span class="pill"><span class="loading"><i></i><i></i><i></i></span>Starting</span>'
     : camState==='err' ? '<span class="pill err">Camera off</span>' : '<span class="pill">Camera off</span>';
   const link = !LOCAL ? '' : sendState==='ok' ? `<span class="pill on">Reaching ${DEST}</span>` : sendState==='err' ? `<span class="pill err">Not reaching ${DEST}</span>` : '<span class="pill">Press a test button</span>';
-  $('status').innerHTML = cam + link;
+  $('status').innerHTML = (S.paused ? '<span class="pill paused">Paused</span>' : '') + cam + link;
+  $('pauseBtn').textContent = S.paused ? 'Resume' : 'Pause'; $('pauseBtn').setAttribute('aria-pressed', S.paused ? 'true' : 'false');
   $('gestNow').innerHTML = lastGesture ? `<span class="muted">Last gesture</span><span class="pill gest">${esc(lastGesture)}</span>` : '<span class="muted">Show a gesture to the camera.</span>';
 }
 
@@ -406,7 +417,7 @@ function renderGestures(){
   $('faceList').classList.toggle('dim', !S.face);
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)}${c.m ? `, ${c.dur/1000} s` : ''} · ${takeCount(c)} take${takeCount(c)===1?'':'s'} · <button class="link" data-take="${c.id}">Add a take</button></small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)}${c.m ? `, ${c.dur/1000} s` : ''} ${c.faceV ? ' · with face' : ''} · ${takeCount(c)} take${takeCount(c)===1?'':'s'} · <button class="link" data-take="${c.id}">Add a take</button> · <button class="link" data-ren="${c.id}">Rename</button></small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -454,6 +465,16 @@ document.addEventListener('click', e => {
   if (b.dataset.try) fire(b.dataset.try);
   if (b.dataset.gdel) { S.off.push(b.dataset.gdel); save(); renderGestures(); }
   if (b.dataset.take) addTake(b.dataset.take);
+  if (b.dataset.ren) {
+    const c = S.custom.find(x => x.id===b.dataset.ren); if (!c) return;
+    const nm = b.closest('li').querySelector('.nm');
+    nm.innerHTML = `<input type="text" class="renIn" maxlength="24" aria-label="New name" value="${esc(c.name)}">`;
+    const inp = nm.querySelector('input'); inp.focus(); inp.select();
+    let fin = false;
+    const done = ok => { if (fin) return; fin = true; if (ok && inp.value.trim()) { c.name = inp.value.trim(); save(); } renderCustom(); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') done(true); if (e.key==='Escape') done(false); });
+    inp.addEventListener('blur', () => done(true), { once:true });
+  }
   if (b.dataset.gback) { S.off = []; save(); renderGestures(); }
   if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
 });
@@ -495,6 +516,7 @@ document.addEventListener('keydown', e => {
 
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
+  if (e.key==='p' || e.key==='P') { togglePause(); return; }
   const vis = orderedGestures().filter(g => !S.off.includes(g[0]));
   const n = +e.key; if (n>=1 && n<=vis.length) { const id = vis[n-1][0]; fire(S.map[id], null, S.snd[id]); }
 });
@@ -524,7 +546,20 @@ $('loadBtn').onclick = () => {
 const video = $('video'), dots = $('dots'), dctx = dots.getContext('2d');
 let recognizer = null, stream = null, running = false;
 
-let VISION = null, faceModel = null, faceLoading = null, frameN = 0, lastFace = null;
+let VISION = null, faceModel = null, faceLoading = null, frameN = 0, lastFace = null, faceHist = [];
+const needFace = () => S.face || S.custom.some(c => c.faceV) || !!recording?.face;
+// Average expression over the last moment, compared with the one recorded (mirror-safe for winks and one-sided smiles).
+function faceNow(ms = 600){
+  const now = performance.now(), fr = faceHist.filter(f => f.t >= now - ms); if (!fr.length) return null;
+  return FV.map((_, i) => fr.reduce((a, f) => a + f.v[i], 0)/fr.length);
+}
+function faceOk(c){
+  if (!c.faceV) return true;
+  const v = faceNow(); if (!v) return false;
+  const score = sw => { let sum = 0, mx = 0; FV.forEach((_, i) => { const d = Math.abs(v[sw ? FV_SWAP[i] : i] - c.faceV[i]); sum += d; mx = Math.max(mx, d); }); return { md: sum/FV.length, mx }; };
+  const lim = 0.12 * S.strict/0.12;
+  return [score(false), score(true)].some(r => r.md < lim && r.mx < 0.45);
+}
 async function vision(){
   if (VISION) return VISION;
   const mod = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
@@ -591,7 +626,7 @@ async function startCam(){
     $('camEmpty').hidden = true;
     listCams();
     await loadModel();
-    if (S.face) loadFace();
+    if (needFace()) loadFace();
     camState = 'on'; S.camOn = true; save();
     $('camBtn').textContent = 'Stop camera';
     if (!running) { running = true; startTicker(); }
@@ -639,10 +674,13 @@ function bestCustom(f){
 
 // hold + cooldown
 const since = {}, cool = {};
-let lastFire = 0, lastVideoTime = -1, recording = null;
+let faceMiss = '', lastFire = 0, lastVideoTime = -1, recording = null;
 
 function consider(key, label, effect, pos, now, seen, sndChoice, instant){
   seen.add(key);
+  if (S.paused) return;
+  const c = S.custom.find(x => x.id===key);
+  if (c && c.faceV && !faceOk(c)) { faceMiss = c.name; return; }
   since[key] ??= now;
   if (!instant && now - since[key] < S.hold) return;
   if (now - (cool[key]||0) < 2500 || now - lastFire < 700) return;
@@ -823,15 +861,18 @@ function loop(){
       else if (bm) seen.add(bm.c.id);
     }
   }
-  if (S.face && lastFace && now - lastFace.t < 300) { dctx.fillStyle = '#9B6BFF'; const L = lastFace.lm; for (let i=0;i<L.length;i+=7) { dctx.beginPath(); dctx.arc(L[i].x*dots.width, L[i].y*dots.height, 2.5, 0, 7); dctx.fill(); } }
-  if (S.face && faceModel && (++frameN % 2 === 0)) {
+  if (needFace() && lastFace && now - lastFace.t < 300) { dctx.fillStyle = '#9B6BFF'; const L = lastFace.lm; for (let i=0;i<L.length;i+=7) { dctx.beginPath(); dctx.arc(L[i].x*dots.width, L[i].y*dots.height, 2.5, 0, 7); dctx.fill(); } }
+  if (needFace() && faceModel && (++frameN % 2 === 0)) {
     let fr2; try { fr2 = faceModel.detectForVideo(video, now); } catch {}
     const lm = fr2?.faceLandmarks?.[0], cats = fr2?.faceBlendshapes?.[0]?.categories;
     if (lm && cats) {
       const b = {}; for (const c of cats) b[c.categoryName] = c.score;
       lastFace = { lm, t: now };
+      faceHist.push({ t: now, v: FV.map(k => b[k]||0) });
+      while (faceHist.length && faceHist[0].t < now - 4000) faceHist.shift();
+      if (!S.face) b.__skip = 1;
       const nose = lm[1], fpos = { x: S.mirror ? 1-nose.x : nose.x, y: nose.y };
-      for (const [id, label, , test] of FACES) if (!S.off.includes(id) && S.map[id] !== 'none' && test(b)) consider(id, label, S.map[id], fpos, now, seen, S.snd[id]);
+      if (!b.__skip) for (const [id, label, , test] of FACES) if (!S.off.includes(id) && S.map[id] !== 'none' && test(b)) consider(id, label, S.map[id], fpos, now, seen, S.snd[id]);
     }
   } else if (S.face) for (const [id] of FACES) if (since[id]) seen.add(id);
   const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
@@ -856,6 +897,7 @@ function loop(){
     }
   }
   for (const k in since) if (!seen.has(k)) delete since[k];
+  if (faceMiss) { closestTxt = `${faceMiss}: hands match, face does not`; faceMiss = ''; }
   if (!S.live) { $('closest').textContent = closestTxt; $('stageInfo').textContent = closestTxt; }
 }
 
@@ -894,6 +936,8 @@ document.querySelector('.tabs').addEventListener('keydown', e => {
 const THEME_KEY = 'live-reactions.theme';
 function theme(){ return localStorage.getItem(THEME_KEY) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
 function applyTheme(){ const t = theme(); document.documentElement.dataset.theme = t; $('themeBtn').textContent = t==='light' ? 'Dark' : 'Light'; $('themeBtn').setAttribute('aria-label', t==='light' ? 'Switch to dark mode' : 'Switch to light mode'); }
+const togglePause = () => { S.paused = !S.paused; save(); renderStatus(); };
+$('pauseBtn').onclick = togglePause;
 $('themeBtn').onclick = () => { try { localStorage.setItem(THEME_KEY, theme()==='light' ? 'dark' : 'light'); } catch {} applyTheme(); };
 applyTheme();
 
@@ -901,9 +945,10 @@ const stageMsg = (html) => { $('stageMsg').innerHTML = html; };
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 
 // Records once and returns what it saw: a still pose, a hand movement, a two-hand movement or a finger movement.
-async function capture(mv, dur, btn){
+async function capture(mv, dur, btn, withFace){
   btn.disabled = true;
-  recording = { phase:'wait', frames:[] };
+  if (withFace) { loadFace(); $('recMsg').textContent = 'Loading face tracking...'; await faceLoading; if (!faceModel) { btn.disabled = false; return { err:'Face tracking did not load. Check the internet connection and try again.' }; } }
+  recording = { phase:'wait', frames:[], face: !!withFace };
   for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; stageMsg(`<span class="n num">${n}</span>`); await wait(1000); }
   const go = mv ? 'Move now!' : 'Hold it...';
   $('recMsg').textContent = go; stageMsg(`<span>${go}</span>`); recording.phase = 'rec';
@@ -913,6 +958,17 @@ async function capture(mv, dur, btn){
   stageMsg(''); btn.disabled = false;
   const frames = recording.frames; recording = null;
   const r3 = n => +n.toFixed(3), rf = f => f.map(q => [r3(q[0]), r3(q[1])]);
+  let faceV = null;
+  if (withFace) {
+    const ff = faceHist.filter(f => f.t >= tStart && f.t <= tEnd);
+    if (ff.length < 3) return { err:'No face seen. Keep your face in view, or untick "Also match my face".' };
+    faceV = FV.map((_, i) => r3(ff.reduce((a, f) => a + f.v[i], 0)/ff.length));
+  }
+  const res = captureHands(mv, dur, tStart, tEnd, frames, r3, rf);
+  if (faceV && !res.err) res.faceV = faceV;
+  return res;
+}
+function captureHands(mv, dur, tStart, tEnd, frames, r3, rf){
   if (!mv) {
     // Mostly two hands in view while recording: a two-hand pose that needs both hands.
     const twoF = frames.filter(f => f.length === 2), two = twoF.length >= frames.length*0.6;
@@ -950,7 +1006,7 @@ $('recBtn').onclick = async () => {
   if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
   const mv = recKind()==='move', dur = mv ? (+$('recDur').value || 2)*1000 : 1000;
   const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
-  const got = await capture(mv, dur, $('recBtn'));
+  const got = await capture(mv, dur, $('recBtn'), $('recFace').checked);
   if (got.err) { $('recMsg').textContent = got.err; return; }
   const c = Object.assign({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', more:[], pts:[], samples:[] }, got);
   S.custom.push(c); save(); renderCustom(); $('poseName').value = '';
@@ -961,7 +1017,7 @@ async function addTake(id){
   const c = S.custom.find(x => x.id===id); if (!c) return;
   if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; showTab('moves'); return; }
   showTab('moves'); $('recMsg').textContent = `New take of ${c.name}.`;
-  const got = await capture(!!c.m, c.m ? c.dur : 1000, $('recBtn'));
+  const got = await capture(!!c.m, c.m ? c.dur : 1000, $('recBtn'), false);
   if (got.err) { $('recMsg').textContent = got.err; return; }
   if (kindOf(got) !== kindOf(c)) { $('recMsg').textContent = `That take looked like a ${kindOf(got)}, but ${c.name} is a ${kindOf(c)}. Try again.`; return; }
   if (!c.m) c.samples = [...c.samples, ...got.samples].slice(-36);
