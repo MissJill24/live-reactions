@@ -147,11 +147,11 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
       <summary>Set it up in Ecamm Live</summary>
       <ol>
         <li>Drag <b>reactions-ecamm.html</b> onto your Ecamm video. In its settings, turn on <b>Fill Entire Frame</b> and set Frame Rate to 30. A READY sticker shows when it connects.</li>
-        <li>Open <b>reactions-control.html</b> in Chrome (right-click the file, then Open With, then Google Chrome).</li>
+        <li>Open your Live Reactions link in Chrome. It ends with your private link code after the # sign. Bookmark it.</li>
         <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep the Chrome window open, even behind Ecamm.</li>
         <li>Make a peace sign. Balloons play in Ecamm.</li>
       </ol>
-      <p class="muted" style="margin-top:8px">Chrome sends only the effect name to Ecamm, through the free ntfy.sh relay. No video leaves your Mac.</p>
+      <p class="muted" style="margin-top:8px">Chrome sends only the effect name to Ecamm, through free public message relays on a private channel. No video leaves your Mac.</p>
     </details>
     <details>
       <summary>Move my poses to another app</summary>
@@ -181,7 +181,7 @@ const TOPIC_SET = '';
 const HASH = /^#lr-[a-z0-9]{8,40}$/.test(location.hash) ? location.hash.slice(1) : '';
 const MODE = MODE_SET || (HASH ? 'control' : '');
 const TOPIC = TOPIC_SET || HASH;
-const RELAY = TOPIC ? 'https://ntfy.sh/' + TOPIC : '';
+const RELAY = TOPIC;
 const LOCAL = !!RELAY && MODE === 'control';
 const OVERLAY = !!RELAY && MODE === 'overlay';
 
@@ -481,26 +481,39 @@ function fire(effect, pos){
   play(effect, pos);
   if (LOCAL && !OVERLAY && effect && effect!=='none') send({ effect, pos: pos || null });
 }
-// Send to Ecamm through the relay, then listen for our own message coming back to confirm it arrived.
-let echo = null, pending = {}, useGet = false;
-function listenEcho(){
-  if (echo || !LOCAL) return;
-  echo = new EventSource(RELAY + '/sse');
-  echo.onmessage = e => {
-    try { const m = JSON.parse(e.data); const d = JSON.parse(m.message || '{}');
-      if (d.id && pending[d.id]) { clearTimeout(pending[d.id]); delete pending[d.id]; sendState = 'ok'; renderStatus(); } } catch {}
-  };
+// Chrome and Ecamm meet on a free public message relay (MQTT over WebSocket) on a private channel.
+// Two relays are used at once so one being down does not stop reactions.
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const CHANNEL = 'liveReactions/' + TOPIC;
+let clients = [], pending = {}, seen = new Set();
+function loadMqtt(){
+  if (window.mqtt) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js';
+    sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+  });
 }
-function send(d, retry){
+async function relayConnect(onMsg, onReady){
+  try { await loadMqtt(); } catch { return; }
+  let readied = false;
+  clients = BROKERS.map(url => {
+    const c = mqtt.connect(url, { reconnectPeriod:2000, connectTimeout:8000, clean:true });
+    c.on('connect', () => { c.subscribe(CHANNEL); if (!readied) { readied = true; onReady?.(); } });
+    c.on('message', (t, m) => {
+      try { const d = JSON.parse(m.toString()); if (!d.id || seen.has(d.id)) return; seen.add(d.id); if (seen.size > 200) seen = new Set(); onMsg(d); } catch {}
+    });
+    c.on('error', () => {});
+    return c;
+  });
+}
+function send(d){
   d.id = Math.random().toString(36).slice(2, 10);
   const body = JSON.stringify(d);
-  if (useGet) fetch(RELAY + '/publish?cache=no&message=' + encodeURIComponent(body), { mode:'no-cors' }).catch(()=>{});
-  else fetch(RELAY + '?cache=no', { method:'POST', mode:'no-cors', body }).catch(()=>{});
-  pending[d.id] = setTimeout(() => {
-    delete pending[d.id];
-    if (!retry) { useGet = !useGet; send({ effect:d.effect, pos:d.pos }, true); }
-    else { sendState = 'err'; renderStatus(); }
-  }, 2500);
+  let sent = 0;
+  for (const c of clients) if (c.connected) { c.publish(CHANNEL, body); sent++; }
+  if (!sent) { sendState = 'err'; renderStatus(); return; }
+  pending[d.id] = setTimeout(() => { delete pending[d.id]; sendState = 'err'; renderStatus(); }, 3000);
 }
 function play(effect, pos){
   if (!effect || effect==='none' || (!EFFECTS[effect] && effect!=='ready')) return;
@@ -601,23 +614,11 @@ if (OVERLAY) {
   // Ecamm side: no panel, no camera. Play what Chrome sends.
   $('panel').remove(); $('hint').remove();
   document.body.classList.remove('preview-bg');
-  const connect = () => {
-    const es = new EventSource(RELAY + '/sse');
-    let first = true;
-    es.onopen = () => { if (first) { first = false; play('ready'); } };
-    es.onmessage = e => {
-      try {
-        const m = JSON.parse(e.data); if (m.event !== 'message' || !m.message) return;
-        const d = JSON.parse(m.message);
-        if (EFFECTS[d.effect]) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null);
-      } catch {}
-    };
-  };
-  connect();
+  relayConnect(d => { if (EFFECTS[d.effect]) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null); }, () => play('ready'));
 } else {
   if (S.live) setLive(true);
   if (S.camOn) startCam();
-  listenEcho();
+  if (LOCAL) relayConnect(d => { if (pending[d.id]) { clearTimeout(pending[d.id]); delete pending[d.id]; sendState = 'ok'; renderStatus(); } });
 }
 }
 </script>
