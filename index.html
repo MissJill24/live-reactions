@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live reactions overlay</title>
+<title>Live reactions</title>
 <meta name="claude:search" content="A transparent stream overlay that watches your webcam for hand gestures and plays a matching animation, like balloons for a peace sign or confetti for an open palm. You map built-in gestures to effects, record your own custom poses, and test each effect with a button. Dark neon control panel over a see-through canvas, made to sit on top of a camera in live streaming software.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,14 +69,23 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 #cam .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);font-size:14px}
 
 .list{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,140px) 44px;gap:8px;align-items:center;background:var(--raised);border-radius:999px;padding:4px 4px 4px 16px;border:2px solid transparent}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;background:var(--raised);border-radius:24px;padding:8px 8px 8px 16px;border:2px solid transparent}
+.list .pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:-8px}
 .list li.hit{border-color:var(--pink);animation:wig .6s}
-.list li.custom{grid-template-columns:minmax(0,1fr) minmax(0,120px) 44px 44px}
+.list li.custom{grid-template-columns:minmax(0,1fr) 44px 44px}
 .list .nm{font-weight:700;font-size:15px;line-height:1.2}
 .list .nm small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .list select{min-height:40px;font-size:14px}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 
+.stack{display:flex;flex-direction:column;gap:12px}
+.stack.off{opacity:.5;pointer-events:none}
+#tryAll{display:flex;flex-direction:column;gap:12px}
+#tryAll h3{font:700 13px/1.2 "DM Sans",sans-serif;color:var(--muted);margin:0;text-transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-size:14px;padding:0 14px;background:var(--raised);border-color:var(--raised)}
+.chips button:hover{border-color:var(--cyan)}
+.tag{font-size:11px;font-weight:700;background:var(--violet);color:var(--on);border-radius:999px;padding:1px 7px;margin-left:4px}
 .rec{background:var(--raised);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 #recMsg{font-weight:700}
 .big{font:800 48px/1 Unbounded,sans-serif;color:var(--lemon)}
@@ -118,6 +127,13 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
   <section>
     <h2>Gestures</h2>
     <ul class="list" id="gestList"></ul>
+    <button class="small" id="gestBack" data-gback="1" hidden></button>
+  </section>
+
+  <section>
+    <h2>All reactions</h2>
+    <p class="muted">Tap one to try it. Pick any of them for a gesture above.</p>
+    <div id="tryAll"></div>
   </section>
 
   <section>
@@ -140,10 +156,31 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
     <label>Pose match: <span id="strictV"></span><input type="range" id="strict" min="0.06" max="0.30" step="0.01"></label>
     <label>Effect size: <span class="num" id="sizeV"></span><input type="range" id="size" min="0.5" max="1.6" step="0.1"></label>
     <label class="toggle"><input type="checkbox" id="mirror"> Flip left and right (match a mirrored camera)</label>
-      </section>
+  </section>
 
   <section>
-    <details open>
+    <h2>Sound effects</h2>
+    <label class="toggle"><input type="checkbox" id="sound"> Play sound effects</label>
+    <div id="sndBox" class="stack">
+      <label>Volume: <span class="num" id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+      <label class="toggle" id="hearRow"><input type="checkbox" id="hearHere"> Also play sounds in this window</label>
+      <p class="muted" id="sndHelp">Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.</p>
+    </div>
+  </section>
+
+  <section>
+    <details open id="setupHosted" hidden>
+      <summary>Add it to your stream</summary>
+      <ol>
+        <li>Copy your stream link below. Add it to your streaming app as a browser source or web overlay, and make it fill the whole frame. A READY sticker shows when it connects.</li>
+        <li>Bookmark this page. The end of its address is your private link code, so it always talks to the same stream link.</li>
+        <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep this window open, even behind other windows.</li>
+        <li>Make a peace sign. Balloons play on your stream.</li>
+      </ol>
+      <div class="row" style="margin-top:12px"><input type="text" id="streamUrl" readonly aria-label="Your stream link"><button class="small" id="copyStream">Copy stream link</button></div>
+      <p class="muted" style="margin-top:8px">Only the name of the effect and sound leaves this window, through free public message relays on your private channel. No video leaves your computer.</p>
+    </details>
+    <details open id="setupEcamm">
       <summary>Set it up in Ecamm Live</summary>
       <ol>
         <li>Drag <b>reactions-ecamm.html</b> onto your Ecamm video. In its settings, turn on <b>Fill Entire Frame</b> and set Frame Rate to 30. A READY sticker shows when it connects.</li>
@@ -178,18 +215,43 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const MODE_SET = '';
 const TOPIC_SET = '';
 // A hosted copy gets its link code from the address: .../#lr-xxxx
+const Q = new URLSearchParams(location.search);
+const FOR_STREAM = Q.get('for') === 'stream';
+const HOSTED = !MODE_SET && /(^|\.)everybodyplay\.live$|\.github\.io$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+if (HOSTED && !FOR_STREAM && !/^#lr-[a-z0-9]{8,40}$/.test(location.hash)) {
+  // First visit: make a private link code and keep it in the address, so a bookmark keeps it.
+  const r = crypto.getRandomValues(new Uint8Array(10));
+  history.replaceState(null, '', location.pathname + location.search + '#lr-' + [...r].map(b=>b.toString(16).padStart(2,'0')).join(''));
+}
 const HASH = /^#lr-[a-z0-9]{8,40}$/.test(location.hash) ? location.hash.slice(1) : '';
-const MODE = MODE_SET || (HASH ? 'control' : '');
+const MODE = MODE_SET || (HASH ? (FOR_STREAM ? 'overlay' : 'control') : '');
+const DEST = HOSTED ? 'your stream' : 'Ecamm';
 const TOPIC = TOPIC_SET || HASH;
 const RELAY = TOPIC;
 const LOCAL = !!RELAY && MODE === 'control';
 const OVERLAY = !!RELAY && MODE === 'overlay';
 
-const EFFECTS = {
-  none:{label:'Nothing'}, balloons:{label:'Balloons'}, confetti:{label:'Confetti'}, hearts:{label:'Hearts'},
-  fireworks:{label:'Fireworks'}, stars:{label:'Star burst'}, rain:{label:'Rain'},
-  yes:{label:'"YES!" sticker'}, love:{label:'"LOVE IT" sticker'}, wow:{label:'"WOW" sticker'}
-};
+// Effects, grouped for the menus. snd is the sound that plays with it when the sound is set to "Match the effect".
+// Effects by feeling. Each is [key, name, sound, where]: 'hand' plays where your hand is, 'full' fills the screen.
+const FX_GROUPS = [
+  ['Happy', [['confetti','Confetti','tada','hand'],['smiles','Happy faces','chime','hand'],['stars','Star burst','chime','hand'],['balloons','Balloons','pops','full'],['sparkles','Glitter','sparkle','full'],['yes','"YES!" sticker','tada','hand']]],
+  ['Love', [['hearts','Hearts','aww','hand'],['heartbig','Big heart','chime','hand'],['hearteyes','Heart eyes faces','aww','hand'],['kisses','Floating hearts','bubbles','full'],['love','"LOVE IT" sticker','aww','hand'],['thanks','"THANK YOU" sticker','chime','hand']]],
+  ['Funny', [['laughs','Laughing faces','boing','hand'],['haha','"HA HA" bubbles','boing','hand'],['lol','"LOL" sticker','boing','hand']]],
+  ['Surprised', [['shocked','Shocked faces','whoosh','hand'],['exclaim','"!?" marks','ding','hand'],['shock','Shockwave','boom','hand'],['wow','"WOW" sticker','airhorn','hand'],['omg','"OMG" sticker','airhorn','hand']]],
+  ['Hype', [['fireworks','Fireworks','boom','full'],['cannons','Confetti cannons','boom','full'],['streamers','Streamers','horn','full'],['lasers','Lasers','laser','full'],['money','Money rain','coins','full'],['meteors','Meteor shower','whoosh','full'],['flames','Flames','whoosh','full'],['zoomlines','Speed lines','whoosh','full'],['letsgo','"LET\'S GO!" sticker','airhorn','hand'],['hundred','"100" sticker','coins','hand'],['gg','"GG" sticker','tada','hand'],['clap','"CLAP CLAP" sticker','applause','hand']]],
+  ['Sad', [['crying','Crying faces','aww','hand'],['raincloud','Little rain cloud','rain','hand'],['rain','Rain','rain','full'],['ohno','"OH NO" sticker','trombone','hand']]],
+  ['Angry', [['angry','Angry faces','thunder','hand'],['steam','Steam and anger marks','whoosh','hand'],['redalert','Red alert','alarm','full'],['lightning','Lightning','thunder','full'],['boo','"BOO" sticker','trombone','hand']]],
+  ['Calm', [['notes','Music notes','notes','hand'],['spotlight','Spotlight','ding','hand'],['snow','Snow','chime','full'],['bubbles','Bubbles','bubbles','full']]]
+];
+const EFFECTS = { none:{label:'Nothing', snd:'none'} };
+for (const [, list] of FX_GROUPS) for (const [k,label,snd,where] of list) EFFECTS[k] = { label, snd, where };
+const WHERE = { hand:'at hand', full:'full screen' };
+const STICK = { yes:['YES!','#22E4F2'], love:['LOVE IT','#FF3EA5'], wow:['WOW','#FFE14D'], lol:['LOL','#C6FF3D'], omg:['OMG','#9B6BFF'], letsgo:["LET'S GO!",'#22E4F2'],
+  thanks:['THANK YOU','#FFE14D'], ohno:['OH NO','#FF3EA5'], gg:['GG','#C6FF3D'], hundred:['100','#FFE14D'], clap:['CLAP CLAP','#9B6BFF'], boo:['BOO','#A8A8B0'] };
+const SOUNDS = [['pops','Pops'],['tada','Ta-da'],['boom','Boom'],['horn','Party horn'],['chime','Chime'],['sparkle','Sparkle'],['coins','Coins'],['aww','Aww'],
+  ['bubbles','Bubbles'],['rain','Rain'],['thunder','Thunder'],['whoosh','Whoosh'],['notes','Little tune'],['laser','Laser'],['airhorn','Air horn'],['boing','Boing'],
+  ['trombone','Sad trombone'],['applause','Applause'],['drum','Drum roll'],['ding','Ding'],['alarm','Alarm']];
+const SND = Object.fromEntries(SOUNDS);
 const GESTURES = [
   ['Victory','Peace sign','balloons'], ['Thumb_Up','Thumbs up','yes'], ['Open_Palm','Open palm','confetti'],
   ['ILoveYou','I love you sign','hearts'], ['Pointing_Up','Point up','fireworks'], ['Thumb_Down','Thumbs down','rain'],
@@ -198,12 +260,17 @@ const GESTURES = [
 
 // ---------- settings ----------
 const KEY = 'live-reactions.v1';
-const defaults = () => ({map:Object.fromEntries(GESTURES.map(g=>[g[0],g[2]])), custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
+const defaults = () => ({map:Object.fromEntries(GESTURES.map(g=>[g[0],g[2]])), snd:{}, off:[], sound:true, vol:0.7, hearHere:false, custom:[], hold:400, strict:0.12, size:1, mirror:false, deviceId:'', live:false, camOn:false});
 let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+if (!S.snd || typeof S.snd!=='object') S.snd = {};
+if (!Array.isArray(S.off)) S.off = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fxOptions = sel => Object.entries(EFFECTS).map(([k,v]) => `<option value="${k}"${k===sel?' selected':''}>${esc(v.label)}</option>`).join('');
+const opt = (k, label, sel) => `<option value="${k}"${k===sel?' selected':''}>${esc(label)}</option>`;
+const fxOptions = sel => opt('none','Nothing',sel) + FX_GROUPS.map(([g,list]) => `<optgroup label="${g}">${list.map(([k,l,,w])=>opt(k,w==='full'?`${l} (full)`:l,sel)).join('')}</optgroup>`).join('');
+const sndOptions = sel => opt('auto','Matching sound',sel) + opt('none','No sound',sel) + `<optgroup label="Sounds">${SOUNDS.map(([k,l])=>opt(k,l,sel)).join('')}</optgroup>`;
+const sndFor = (effect, choice) => !choice || choice==='auto' ? (EFFECTS[effect]?.snd || 'none') : choice;
 
 // ---------- status ----------
 let camState = 'off', camErr = '', lastGesture = '', sendState = '';
@@ -211,31 +278,43 @@ function renderStatus(){
   const cam = camState==='on' ? '<span class="pill on"><span class="dot"></span>Watching</span>'
     : camState==='loading' ? '<span class="pill"><span class="loading"><i></i><i></i><i></i></span>Starting</span>'
     : camState==='err' ? '<span class="pill err">Camera off</span>' : '<span class="pill">Camera off</span>';
-  const link = !LOCAL ? '' : sendState==='ok' ? '<span class="pill on">Reaching Ecamm</span>' : sendState==='err' ? '<span class="pill err">Not reaching Ecamm</span>' : '<span class="pill">Press a test button</span>';
+  const link = !LOCAL ? '' : sendState==='ok' ? `<span class="pill on">Reaching ${DEST}</span>` : sendState==='err' ? `<span class="pill err">Not reaching ${DEST}</span>` : '<span class="pill">Press a test button</span>';
   $('status').innerHTML = cam + link + (lastGesture ? `<span class="pill gest">${esc(lastGesture)}</span>` : '');
 }
 
 // ---------- lists ----------
 function renderGestures(){
-  $('gestList').innerHTML = GESTURES.map(([id,name]) => `<li data-g="${id}"><span class="nm">${name}</span>
-    <select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
-    <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button></li>`).join('');
+  const shown = GESTURES.filter(g => !S.off.includes(g[0]));
+  $('gestBack').hidden = !S.off.length;
+  $('gestBack').textContent = `Bring back removed gestures (${S.off.length})`;
+  $('gestList').innerHTML = (shown.length ? '' : '<li style="grid-template-columns:1fr"><span class="muted">All built-in gestures are removed. Your own poses still work.</span></li>') + shown.map(([id,name]) => `<li class="custom" data-g="${id}"><span class="nm">${name}</span>
+    <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button>
+    <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
+    <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
+    <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
   $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.samples.length} samples</small></span>
-    <select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
-    <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button></li>`).join('')
+    <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
+    <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
+    <select aria-label="Sound for ${esc(c.name)}" data-csmap="${c.id}">${sndOptions(c.snd||'auto')}</select></span></li>`).join('')
     : '<li style="grid-template-columns:1fr"><span class="muted">Record your first pose below.</span></li>';
 }
 const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>';
 const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+function renderTryAll(){
+  $('tryAll').innerHTML = FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><div class="chips">${list.map(([k,l,,w])=>`<button data-try="${k}" title="${WHERE[w]}">${esc(l.replace(/ sticker$/,''))}${w==='full'?' <span class="tag">Full</span>':''}</button>`).join('')}</div></div>`).join('');
+}
 function syncControls(){
   $('hold').value = S.hold; $('holdV').textContent = (S.hold/1000).toFixed(2)+' s';
   $('strict').value = S.strict; $('strictV').textContent = S.strict<0.11?'strict':S.strict>0.19?'loose':'normal';
   $('size').value = S.size; $('sizeV').textContent = Math.round(S.size*100)+'%';
   $('mirror').checked = S.mirror;
+  $('sound').checked = S.sound; $('hearHere').checked = S.hearHere;
+  $('vol').value = S.vol; $('volV').textContent = Math.round(S.vol*100)+'%';
+  $('sndBox').classList.toggle('off', !S.sound);
   $('cam').classList.toggle('mirror', S.mirror);
   $('poseFx').innerHTML = fxOptions($('poseFx').value || 'stars');
 }
@@ -244,17 +323,23 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.map) { S.map[t.dataset.map] = t.value; save(); }
   if (t.dataset.cmap) { const c = S.custom.find(c=>c.id===t.dataset.cmap); if (c) { c.effect = t.value; save(); } }
+  if (t.dataset.smap) { S.snd[t.dataset.smap] = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); }
+  if (t.dataset.csmap) { const c = S.custom.find(c=>c.id===t.dataset.csmap); if (c) { c.snd = t.value; save(); if (t.value!=='auto' && t.value!=='none') hear(t.value); } }
+  if (t.id==='sound' || t.id==='hearHere') { S[t.id] = t.checked; save(); syncControls(); }
   if (t.id==='camSel') { S.deviceId = t.value; save(); if (camState==='on') startCam(); }
   if (t.id==='mirror') { S[t.id] = t.checked; save(); syncControls(); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (['hold','strict','size'].includes(t.id)) { S[t.id] = +t.value; save(); syncControls(); }
+  if (['hold','strict','size','vol'].includes(t.id)) { S[t.id] = +t.value; save(); syncControls(); }
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.test) fire(S.map[b.dataset.test]);
-  if (b.dataset.ctest) { const c = S.custom.find(c=>c.id===b.dataset.ctest); if (c) fire(c.effect); }
+  if (b.dataset.test) fire(S.map[b.dataset.test], null, S.snd[b.dataset.test]);
+  if (b.dataset.ctest) { const c = S.custom.find(c=>c.id===b.dataset.ctest); if (c) fire(c.effect, null, c.snd); }
+  if (b.dataset.try) fire(b.dataset.try);
+  if (b.dataset.gdel) { S.off.push(b.dataset.gdel); save(); renderGestures(); }
+  if (b.dataset.gback) { S.off = []; save(); renderGestures(); }
   if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
 });
 
@@ -270,12 +355,13 @@ addEventListener('dblclick', () => { if (S.live) setLive(false); });
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
   if (e.key==='h' || e.key==='H') setLive(!S.live);
-  const n = +e.key; if (n>=1 && n<=GESTURES.length) fire(S.map[GESTURES[n-1][0]]);
+  const vis = GESTURES.filter(g => !S.off.includes(g[0]));
+  const n = +e.key; if (n>=1 && n<=vis.length) { const id = vis[n-1][0]; fire(S.map[id], null, S.snd[id]); }
 });
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({map:S.map, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({map:S.map, snd:S.snd, off:S.off, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -286,6 +372,8 @@ $('loadBtn').onclick = () => {
     const d = JSON.parse($('io').value);
     if (!d || typeof d!=='object' || !Array.isArray(d.custom)) throw 0;
     d.custom = d.custom.filter(c => c && typeof c.name==='string' && Array.isArray(c.samples) && EFFECTS[c.effect]);
+    if (!d.snd || typeof d.snd!=='object') d.snd = {};
+    if (!Array.isArray(d.off)) d.off = [];
     Object.assign(S, d); save(); renderGestures(); renderCustom(); syncControls();
     $('loadBtn').textContent = 'Loaded!';
   } catch { $('loadBtn').textContent = 'That text did not load. Copy it again.'; }
@@ -394,7 +482,7 @@ function bestCustom(f){
 const since = {}, cool = {};
 let lastFire = 0, lastVideoTime = -1, recording = null;
 
-function consider(key, label, effect, pos, now, seen){
+function consider(key, label, effect, pos, now, seen, sndChoice){
   seen.add(key);
   since[key] ??= now;
   if (now - since[key] < S.hold) return;
@@ -403,7 +491,7 @@ function consider(key, label, effect, pos, now, seen){
   lastGesture = label; renderStatus();
   const li = document.querySelector(`[data-g="${key}"],[data-c="${key}"]`);
   if (li) { li.classList.remove('hit'); void li.offsetWidth; li.classList.add('hit'); }
-  fire(effect, pos);
+  fire(effect, pos, sndChoice);
 }
 
 let ticker = null;
@@ -436,11 +524,11 @@ function loop(){
     if (recording && recording.phase==='rec' && i===0) recording.samples.push(f);
     const bc = bestCustom(f);
     if (bc) closestTxt = `Closest pose: ${bc.c.name} (${bc.d < S.strict ? 'match' : 'no match'})`;
-    if (bc && bc.d < S.strict) { consider(bc.c.id, bc.c.name, bc.c.effect, pos, now, seen); return; }
+    if (bc && bc.d < S.strict) { consider(bc.c.id, bc.c.name, bc.c.effect, pos, now, seen, bc.c.snd); return; }
     const g = res.gestures?.[i]?.[0];
     if (g && g.categoryName !== 'None' && g.score > 0.6) {
       const def = GESTURES.find(x=>x[0]===g.categoryName);
-      if (def) consider(def[0], def[1], S.map[def[0]], pos, now, seen);
+      if (def && !S.off.includes(def[0])) consider(def[0], def[1], S.map[def[0]], pos, now, seen, S.snd[def[0]]);
     }
   });
   for (const k in since) if (!seen.has(k)) delete since[k];
@@ -461,7 +549,7 @@ $('recBtn').onclick = async () => {
   else {
     const step = Math.max(1, Math.floor(smp.length/12));
     const samples = smp.filter((_,i)=>i%step===0).slice(0,12).map(f=>f.map(p=>[+p[0].toFixed(3), +p[1].toFixed(3)]));
-    S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, samples });
+    S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', samples });
     save(); renderCustom(); $('poseName').value = '';
     $('recMsg').textContent = 'Pose saved! Try it now.';
     play('stars');
@@ -477,9 +565,13 @@ addEventListener('resize', resize); resize();
 const R = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
-function fire(effect, pos){
+function fire(effect, pos, sndChoice){
+  if (!effect || effect==='none' || !EFFECTS[effect]) return;
+  const snd = S.sound ? sndFor(effect, sndChoice) : 'none';
   play(effect, pos);
-  if (LOCAL && !OVERLAY && effect && effect!=='none') send({ effect, pos: pos || null });
+  // On the camera page, sound plays on the stream. "Also play sounds here" lets you hear it too.
+  if (snd!=='none' && (!LOCAL || S.hearHere)) sfx(snd, S.vol);
+  if (LOCAL && !OVERLAY) send({ effect, pos: pos || null, snd, vol: S.vol });
 }
 // Chrome and Ecamm meet on a free public message relay (MQTT over WebSocket) on a private channel.
 // Two relays are used at once so one being down does not stop reactions.
@@ -519,30 +611,142 @@ function play(effect, pos){
   if (!effect || effect==='none' || (!EFFECTS[effect] && effect!=='ready')) return;
   const k = S.size * Math.min(W,H)/720;
   const p = pos ? { x:pos.x*W, y:pos.y*H } : { x:W/2, y:H*0.55 };
-  const add = o => parts.push(Object.assign({ t:0, rot:0, vr:0, g:0, drag:1, life:4 }, o));
+  const add = o => parts.push(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1, life:4 }, o));
   if (effect==='balloons') for (let i=0;i<16;i++) add({ kind:'balloon', x:R(0.05,0.95)*W, y:H+R(40,400)*k, vx:0, vy:-R(150,260)*k, r:R(32,52)*k, c:pick(COL), sway:R(0,6), life:6 });
   if (effect==='confetti') for (let i=0;i<140;i++){ const a=R(-Math.PI*0.95,-Math.PI*0.05), s=R(300,900)*k; add({ kind:'rect', x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, g:900*k, drag:0.985, w:R(8,16)*k, h:R(14,26)*k, c:pick(COL), vr:R(-10,10), life:4 }); }
   if (effect==='hearts') for (let i=0;i<22;i++) add({ kind:'heart', x:p.x+R(-80,80)*k, y:p.y+R(-20,60)*k, vx:R(-60,60)*k, vy:-R(120,320)*k, r:R(18,40)*k, c:pick(['#FF3EA5','#FF3EA5','#9B6BFF','#22E4F2']), sway:R(0,6), life:3.2, delay:R(0,0.6) });
   if (effect==='fireworks') for (let b=0;b<4;b++){ const cx=R(0.15,0.85)*W, cy=R(0.12,0.45)*H, c=COL[b%5], d=b*0.35; for (let i=0;i<40;i++){ const a=i/40*Math.PI*2, s=R(220,420)*k; add({ kind:'spark', x:cx, y:cy, vx:Math.cos(a)*s, vy:Math.sin(a)*s, g:220*k, drag:0.97, r:R(4,7)*k, c, life:1.8, delay:d }); } add({ kind:'ring', x:cx, y:cy, r:10*k, c, life:0.6, delay:d, grow:420*k }); }
   if (effect==='stars') for (let i=0;i<26;i++){ const a=R(0,Math.PI*2), s=R(250,650)*k; add({ kind:'star', x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, drag:0.94, r:R(14,28)*k, c:pick(COL), vr:R(-4,4), life:1.6 }); }
   if (effect==='rain') for (let i=0;i<110;i++) add({ kind:'drop', x:R(0,W), y:-R(0,H*0.9), vx:-40*k, vy:R(700,1100)*k, len:R(26,46)*k, c:pick(['#22E4F2','#9B6BFF']), life:2.6 });
+  const hx = Math.min(Math.max(p.x, W*0.12), W*0.88), hy = Math.min(Math.max(p.y, H*0.15), H*0.85);
+  const burst = (n, kind, o={}) => { for (let i=0;i<n;i++){ const a=R(0,Math.PI*2), sp=R(300,700)*k; add(Object.assign({ kind:'rect', x:p.x, y:p.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, g:700*k, drag:0.97, w:R(8,14)*k, h:R(12,20)*k, c:pick(COL), vr:R(-10,10), life:2.4 }, o)); } };
+  const faces = mood => { for (let i=0;i<7;i++) add({ kind:'face', mood, x:hx+R(-60,60)*k, y:hy+R(-20,40)*k, vx:R(-140,140)*k, vy:-R(160,320)*k, drag:0.985, r:R(26,42)*k, sway:R(0,6), vr:R(-1,1), life:2.8, delay:i*0.09 }); };
   if (effect==='ready') { stickers.push({ txt:'READY', fill:'#C6FF3D', x:W*0.5, y:H*0.5, k:k*0.7, t:0, tilt:-4*Math.PI/180, life:2.4 }); }
-  if (['yes','love','wow'].includes(effect)) {
-    const txt = { yes:'YES!', love:'LOVE IT', wow:'WOW' }[effect];
-    const fill = { yes:'#22E4F2', love:'#FF3EA5', wow:'#FFE14D' }[effect];
+  if (STICK[effect]) {
+    const [txt, fill] = STICK[effect];
     stickers.push({ txt, fill, x:Math.min(Math.max(p.x, W*0.25), W*0.75), y:Math.min(Math.max(p.y-80*k, H*0.2), H*0.75), k, t:0, tilt:R(-8,8)*Math.PI/180, life:2.2 });
-    for (let i=0;i<40;i++){ const a=R(0,Math.PI*2), s=R(300,700)*k; add({ kind:'rect', x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, g:700*k, drag:0.97, w:R(8,14)*k, h:R(12,20)*k, c:pick(COL), vr:R(-10,10), life:2.4 }); }
+    burst(40);
   }
+  // Happy
+  if (effect==='smiles') faces('happy');
+  if (effect==='sparkles') for (let i=0;i<70;i++) add({ kind:'twinkle', x:R(0,W), y:R(0,H), r:R(8,22)*k, c:pick(COL), life:R(0.8,1.8), delay:R(0,1.6), spot:1 });
+  // Love
+  if (effect==='heartbig') { add({ kind:'bigheart', x:hx, y:hy-40*k, r:120*k, c:'#FF3EA5', life:2.2 }); for (let i=0;i<14;i++){ const a=R(0,Math.PI*2), sp=R(200,500)*k; add({ kind:'heart', x:hx, y:hy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, drag:0.95, r:R(12,22)*k, c:pick(['#FF3EA5','#9B6BFF','#FFE14D']), life:1.6, delay:0.35 }); } }
+  if (effect==='hearteyes') faces('hearts');
+  if (effect==='kisses') for (let i=0;i<34;i++) add({ kind:'heart', x:R(0.03,0.97)*W, y:H+R(20,500)*k, vx:0, vy:-R(110,220)*k, r:R(16,36)*k, c:pick(['#FF3EA5','#FF3EA5','#9B6BFF','#22E4F2']), sway:R(0,6), life:7, spot:1 });
+  // Funny
+  if (effect==='laughs') faces('laugh');
+  if (effect==='haha') for (let i=0;i<9;i++) add({ kind:'word', txt:pick(['HA','HA HA','HAHA','HA!']), x:hx+R(-70,70)*k, y:hy, vx:R(-200,200)*k, vy:-R(180,360)*k, drag:0.98, fs:R(22,36)*k, c:pick(COL), tilt:R(-0.25,0.25), life:2.2, delay:i*0.12 });
+  // Surprised
+  if (effect==='shocked') faces('shock');
+  if (effect==='exclaim') for (let i=0;i<8;i++){ const a=-Math.PI/2+R(-1.1,1.1), sp=R(260,480)*k; add({ kind:'word', txt:pick(['!','!!','?!','!?','?']), x:hx, y:hy-30*k, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, drag:0.9, fs:R(40,64)*k, c:pick(['#FFE14D','#22E4F2','#FF3EA5']), tilt:R(-0.3,0.3), life:1.6, bare:1 }); }
+  if (effect==='shock') { for (let i=0;i<4;i++) add({ kind:'ring', x:p.x, y:p.y, r:10*k, c:COL[i], life:0.9, delay:i*0.12, grow:Math.max(W,H)*0.9, lw:8*k }); burst(30, 'spark', { r:R(4,7)*k, g:0, drag:0.94, life:1 }); }
+  // Hype
+  if (effect==='cannons') for (const side of [0,1]) for (let i=0;i<90;i++){ const a = side ? R(-Math.PI*0.78,-Math.PI*0.6) : R(-Math.PI*0.4,-Math.PI*0.22), sp=R(900,1500)*k; add({ kind:'rect', x:side?W:0, y:H, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, g:900*k, drag:0.985, w:R(8,16)*k, h:R(14,26)*k, c:pick(COL), vr:R(-10,10), life:4, delay:side*0.15 }); }
+  if (effect==='streamers') for (let i=0;i<26;i++) add({ kind:'streamer', x:R(0,W), y:-R(0,500)*k, vx:0, vy:R(130,230)*k, len:R(90,170)*k, lw:R(7,11)*k, c:pick(COL), sway:R(0,6), life:6.5, spot:1 });
+  if (effect==='lasers') for (let i=0;i<6;i++){ const left = i%2===0, top = i>=4; add({ kind:'beam', x:left?0:W, y:top?0:H, a0: top ? (left?0.6:Math.PI-0.6) : (left?-0.6:-Math.PI+0.6), ph:R(0,6), c:COL[i%5], lw:6*k, life:2.6 }); }
+  if (effect==='money') for (let i=0;i<60;i++){ const coin = i%3===0; add({ kind: coin?'coin':'bill', x:R(0,W), y:-R(20,H*0.9), vx:R(-20,20)*k, vy:R(170,320)*k, w:72*k, h:36*k, r:16*k, c: coin?'#FFE14D':'#C6FF3D', rot:R(-0.5,0.5), vr:R(-2,2), sway:R(0,6), life:5.5, spot:1 }); }
+  if (effect==='meteors') for (let i=0;i<16;i++) add({ kind:'meteor', x:R(0.25,1.25)*W, y:-R(20,200)*k, vx:-R(650,950)*k, vy:R(420,650)*k, r:R(6,11)*k, c:pick(COL), life:2.2, delay:R(0,1.8) });
+  if (effect==='flames') for (let i=0;i<180;i++) add({ kind:'ember', x:R(0,W), y:H+R(0,40)*k, vx:R(-30,30)*k, vy:-R(220,480)*k, r:R(10,28)*k, c:pick(['#FFE14D','#FFE14D','#FF3EA5','#9B6BFF']), life:R(0.9,1.8), delay:R(0,1.8), spot:1 });
+  if (effect==='zoomlines') for (let i=0;i<90;i++){ const a=R(0,Math.PI*2); add({ kind:'ray', a, d:R(0.25,0.5)*Math.max(W,H), sp:R(900,1600)*k, len:R(60,180)*k, x:W/2, y:H/2, c:pick(['#F5F5F7','#22E4F2','#FFE14D']), lw:R(3,6)*k, life:0.7, delay:R(0,1.2) }); }
+  // Sad
+  if (effect==='crying') faces('cry');
+  if (effect==='raincloud') { const cy = Math.max(hy-150*k, 80*k); add({ kind:'cloud', x:hx, y:cy, r:46*k, c:'#A8A8B0', life:3 }); for (let i=0;i<34;i++) add({ kind:'drop', x:hx+R(-60,60)*k, y:cy+30*k, vx:0, vy:R(420,560)*k, len:R(14,24)*k, c:'#22E4F2', life:0.55, delay:0.3+R(0,2.1), once:1 }); }
+  // Angry
+  if (effect==='angry') faces('angry');
+  if (effect==='steam') { for (let i=0;i<3;i++) add({ kind:'anger', x:hx+R(-80,80)*k, y:hy-R(60,130)*k, r:R(22,34)*k, c:'#FF5C5C', life:1.8, delay:i*0.2 }); for (let i=0;i<16;i++){ const side = i%2 ? 1 : -1; add({ kind:'puff', x:hx+side*70*k, y:hy-20*k, vx:side*R(60,160)*k, vy:-R(120,240)*k, drag:0.97, r:R(12,22)*k, c:'#F5F5F7', life:1.3, delay:R(0,1.2) }); } }
+  if (effect==='redalert') add({ kind:'flash', x:0, y:0, c:'#FF5C5C', life:1.8, spot:1 });
+  if (effect==='lightning') { add({ kind:'flash', x:0, y:0, c:'#F5F5F7', life:0.5, soft:1, spot:1 }); for (let i=0;i<2;i++) add({ kind:'bolt', x:R(0.2,0.8)*W, y:0, pts:boltPts(R(0.2,0.8)*W, H*R(0.6,0.85), k), c:'#FFE14D', lw:7*k, life:0.9, delay:i*0.35, spot:1 }); }
+  // Calm
+  if (effect==='notes') for (let i=0;i<12;i++) add({ kind:'note', x:hx+R(-50,50)*k, y:hy, vx:R(-150,150)*k, vy:-R(120,260)*k, drag:0.99, r:R(20,34)*k, c:pick(COL), sway:R(0,6), life:3, delay:i*0.12 });
+  if (effect==='spotlight') { add({ kind:'spot', x:hx, y:hy, r:200*k, life:2.6, spot:1 }); for (let i=0;i<10;i++){ const a=i/10*Math.PI*2; add({ kind:'twinkle', x:hx+Math.cos(a)*170*k, y:hy+Math.sin(a)*170*k, r:R(10,18)*k, c:pick(COL), life:1.4, delay:0.3+i*0.06 }); } }
+  if (effect==='snow') for (let i=0;i<160;i++) add({ kind:'flake', x:R(0,W), y:-R(0,H), vx:0, vy:R(50,130)*k, r:R(3,8)*k, c:pick(['#F5F5F7','#F5F5F7','#22E4F2']), sway:R(0,6), life:8, spot:1 });
+  if (effect==='bubbles') for (let i=0;i<40;i++) add({ kind:'bubble', x:R(0,W), y:H+R(20,400)*k, vx:0, vy:-R(80,170)*k, r:R(14,42)*k, c:pick(['#22E4F2','#FF3EA5','#C6FF3D','#9B6BFF']), sway:R(0,6), life:R(3.5,6), spot:1 });
   if (!animating) { animating = true; last = performance.now(); requestAnimationFrame(tick); }
 }
 
 let last = 0;
+
+// ---------- sound effects (made in the browser, no files) ----------
+let AC = null, NOISE = null;
+function audio(){
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+  if (AC.state === 'suspended') AC.resume().catch(()=>{});
+  return AC;
+}
+addEventListener('pointerdown', () => audio(), { once:true });
+function sfx(name, vol){
+  const a = audio(); if (!a || !SND[name]) return;
+  if (!NOISE) { NOISE = a.createBuffer(1, a.sampleRate*3, a.sampleRate); const d = NOISE.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1; }
+  const out = a.createGain(); out.gain.value = Math.max(0, Math.min(1, isFinite(vol) ? +vol : 0.7)) * 0.9; out.connect(a.destination);
+  const t0 = a.currentTime + 0.03, N = m => 440*2**((m-69)/12);
+  const env = (g, st, dur, peak, att=0.01) => { g.gain.setValueAtTime(0.0001, t0+st); g.gain.exponentialRampToValueAtTime(peak, t0+st+att); g.gain.exponentialRampToValueAtTime(0.0001, t0+st+dur); };
+  const tone = (type, f0, f1, st, dur, peak=0.3, o={}) => {
+    const osc = a.createOscillator(), g = a.createGain(); osc.type = type;
+    osc.frequency.setValueAtTime(f0, t0+st); if (f1 && f1!==f0) osc.frequency.exponentialRampToValueAtTime(f1, t0+st+dur);
+    let node = osc;
+    if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; osc.connect(f); node = f; }
+    if (o.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vib; lg.gain.value = o.vd || 8; l.connect(lg); lg.connect(osc.frequency); l.start(t0+st); l.stop(t0+st+dur+0.05); }
+    env(g, st, dur, peak, o.att); node.connect(g); g.connect(out); osc.start(t0+st); osc.stop(t0+st+dur+0.05);
+  };
+  const noise = (st, dur, peak, type, f0, f1, q=1, att=0.01) => {
+    const src = a.createBufferSource(); src.buffer = NOISE; const f = a.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t0+st); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t0+st+dur);
+    const g = a.createGain(); env(g, st, dur, peak, att); src.connect(f); f.connect(g); g.connect(out);
+    src.start(t0+st, Math.random()*(3-Math.min(dur,2.9)-0.05)); src.stop(t0+st+dur+0.05);
+  };
+  const S_ = {
+    pops(){ for (let i=0;i<6;i++){ const st = i*0.12+R(0,0.05); tone('sine', R(500,800), 120, st, 0.09, 0.5); noise(st, 0.05, 0.35, 'bandpass', 2200, null, 2); } },
+    tada(){ for (const m of [60,64,67]) tone('sawtooth', N(m), 0, 0, 0.14, 0.09, {lp:2600}); for (const m of [60,64,67,72]) tone('sawtooth', N(m), 0, 0.17, 1.0, 0.09, {lp:2600, vib:5, vd:3}); },
+    boom(){ tone('sine', 150, 35, 0, 1.2, 0.9); noise(0, 0.9, 0.5, 'lowpass', 1200, 80); },
+    horn(){ tone('sawtooth', 360, 520, 0, 0.75, 0.2, {lp:2400, vib:26, vd:22, att:0.04}); noise(0, 0.7, 0.05, 'bandpass', 3000); },
+    chime(){ [84,88,91,96].forEach((m,i) => { tone('sine', N(m), 0, i*0.08, 1.3, 0.22); tone('triangle', N(m+12), 0, i*0.08, 0.5, 0.04); }); },
+    sparkle(){ for (let i=0;i<16;i++) tone('sine', N(88+Math.floor(R(0,14))), 0, R(0,0.9), 0.25, 0.1); },
+    coins(){ for (const st of [0, 0.22]) { tone('square', N(83), 0, st, 0.09, 0.08, {lp:5000}); tone('square', N(88), 0, st+0.08, 0.4, 0.08, {lp:5000}); } },
+    aww(){ tone('sawtooth', 430, 260, 0, 1.1, 0.2, {lp:1100, vib:6, vd:10, att:0.15}); tone('sawtooth', 322, 196, 0, 1.1, 0.12, {lp:900, vib:6, vd:8, att:0.15}); },
+    bubbles(){ for (let i=0;i<10;i++) tone('sine', R(280,480), R(900,1500), i*0.09+R(0,0.04), 0.09, 0.3); },
+    rain(){ noise(0, 2.7, 0.22, 'highpass', 1400, null, 0.5, 0.4); for (let i=0;i<14;i++) tone('sine', R(1800,3200), R(900,1500), R(0.1,2.5), 0.04, 0.08); },
+    thunder(){ noise(0, 0.18, 0.5, 'highpass', 2000); noise(0.05, 2.8, 0.85, 'lowpass', 500, 60, 1, 0.05); tone('sine', 70, 40, 0.05, 2, 0.4); },
+    whoosh(){ noise(0, 0.9, 0.5, 'bandpass', 250, 3200, 1.5, 0.35); },
+    notes(){ [72,76,79,77,81].forEach((m,i) => tone('triangle', N(m), 0, i*0.16, 0.28, 0.28)); },
+    laser(){ for (let i=0;i<3;i++) tone('square', 1900, 170, i*0.17, 0.19, 0.12, {lp:5000}); },
+    airhorn(){ [[0,0.24],[0.3,0.24],[0.6,0.75]].forEach(([st,d]) => { for (const f of [466,471,233]) tone('sawtooth', f, f*0.97, st, d, 0.1, {lp:3200, att:0.02}); }); },
+    boing(){ tone('sine', 110, 620, 0, 0.55, 0.5, {vib:16, vd:70}); },
+    trombone(){ [62,61,60].forEach((m,i) => tone('sawtooth', N(m), 0, i*0.45, 0.42, 0.18, {lp:1100, att:0.04})); tone('sawtooth', N(59), 0, 1.35, 1.2, 0.18, {lp:1100, vib:6, vd:6, att:0.04}); },
+    applause(){ for (let i=0;i<70;i++) noise(R(0,2.2), 0.05, R(0.1,0.3), 'bandpass', R(900,2600), null, 1.2); },
+    drum(){ for (let i=0;i<36;i++) noise(i*0.045, 0.05, 0.05+i*0.008, 'bandpass', 1800, null, 0.8); noise(1.65, 1.3, 0.5, 'highpass', 3000); tone('sine', 120, 50, 1.65, 0.5, 0.7); },
+    ding(){ tone('sine', N(88), 0, 0, 1.6, 0.35); tone('sine', N(100), 0, 0, 0.7, 0.08); },
+    alarm(){ for (let i=0;i<3;i++) { tone('square', 880, 0, i*0.5, 0.24, 0.08, {lp:3000}); tone('square', 660, 0, i*0.5+0.25, 0.24, 0.08, {lp:3000}); } }
+  };
+  try { S_[name](); } catch {}
+}
+function hear(name){ sfx(name, S.vol); }
 function heart(x,y,r){ ctx.beginPath(); ctx.moveTo(x, y+r*0.35); ctx.bezierCurveTo(x, y-r*0.2, x-r, y-r*0.35, x-r, y+r*0.15); ctx.bezierCurveTo(x-r, y+r*0.65, x-r*0.2, y+r*0.85, x, y+r*1.15); ctx.bezierCurveTo(x+r*0.2, y+r*0.85, x+r, y+r*0.65, x+r, y+r*0.15); ctx.bezierCurveTo(x+r, y-r*0.35, x, y-r*0.2, x, y+r*0.35); ctx.fill(); }
 function star(r){ ctx.beginPath(); for (let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*0.45:r; ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
 function rrect(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function boltPts(x, endY, k){ const pts=[[x,0]]; let cx=x, cy=0; while (cy < endY){ cy += R(30,70)*k; cx += R(-50,50)*k; pts.push([cx,cy]); } return pts; }
+function twinkle(x,y,r){ ctx.beginPath(); ctx.moveTo(x,y-r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.quadraticCurveTo(x,y,x,y+r); ctx.quadraticCurveTo(x,y,x-r,y); ctx.quadraticCurveTo(x,y,x,y-r); ctx.fill(); }
+function face(o, x, y){
+  const r = o.r * Math.min(1, o.t*6), m = o.mood;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(o.t*3+o.sway)*0.15);
+  ctx.fillStyle = m==='angry' ? '#FF5C5C' : '#FFE14D'; ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = Math.max(2, r*0.08);
+  ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#0A0A0A'; ctx.lineWidth = Math.max(2, r*0.1);
+  const ex = r*0.36, ey = -r*0.18, er = r*0.11;
+  const arcEye = (x, up) => { ctx.beginPath(); ctx.arc(x, ey+(up?er:0), er*1.4, up?Math.PI*1.1:0.1, up?Math.PI*1.9:Math.PI-0.1); ctx.stroke(); };
+  if (m==='happy') { arcEye(-ex,1); arcEye(ex,1); ctx.beginPath(); ctx.arc(0, r*0.1, r*0.5, 0.2, Math.PI-0.2); ctx.stroke(); }
+  if (m==='laugh') { arcEye(-ex,1); arcEye(ex,1); ctx.beginPath(); ctx.moveTo(-r*0.5, r*0.12); ctx.lineTo(r*0.5, r*0.12); ctx.arc(0, r*0.12, r*0.5, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#22E4F2'; for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(sd*r*0.85, -r*0.05, r*0.12, r*0.2, 0, 0, 7); ctx.fill(); } }
+  if (m==='hearts') { ctx.fillStyle = '#FF3EA5'; for (const sd of [-1,1]) heart(sd*ex, ey-r*0.12, r*0.22); ctx.beginPath(); ctx.arc(0, r*0.1, r*0.48, 0.2, Math.PI-0.2); ctx.stroke(); }
+  if (m==='shock') { for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*ex, ey, er*1.4, 0, 7); ctx.fill(); } ctx.beginPath(); ctx.ellipse(0, r*0.42, r*0.18, r*0.24, 0, 0, 7); ctx.fill(); }
+  if (m==='cry') { for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*ex, ey, er, 0, 7); ctx.fill(); } ctx.beginPath(); ctx.arc(0, r*0.62, r*0.32, Math.PI+0.35, -0.35); ctx.stroke();
+    ctx.fillStyle = '#22E4F2'; for (const sd of [-1,1]) { const ty = ey + r*0.2 + ((o.t*1.4)%1)*r*0.6; ctx.beginPath(); ctx.ellipse(sd*ex, ty, r*0.09, r*0.15, 0, 0, 7); ctx.fill(); } }
+  if (m==='angry') { for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*ex, ey+r*0.05, er, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(sd*r*0.62, ey-r*0.3); ctx.lineTo(sd*r*0.12, ey-r*0.1); ctx.stroke(); } ctx.beginPath(); ctx.arc(0, r*0.62, r*0.3, Math.PI+0.4, -0.4); ctx.stroke(); }
+  ctx.restore();
+}
 
 function tick(now){
-  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const dt = Math.max(0, Math.min(0.05, (now-last)/1000)); last = Math.max(last, now);
   const still = reduce.matches;
   ctx.clearRect(0,0,W,H);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -550,6 +754,7 @@ function tick(now){
     if (still && !o.settled) {
       o.settled = true; o.delay = 0;
       if (o.kind==='balloon') o.y = R(0.25,0.9)*H; else if (o.kind==='drop') o.y = R(0,H);
+      else if (o.spot) { if (o.kind!=='flash' && o.kind!=='spot' && o.kind!=='bolt') o.y = R(0.1,0.9)*H; }
       else for (let i=0;i<30;i++){ o.vx*=o.drag; o.vy=o.vy*o.drag+o.g/60; o.x+=o.vx/60; o.y+=o.vy/60; }
       o.life = Math.min(o.life, 1.4);
     }
@@ -574,12 +779,86 @@ function tick(now){
     } else if (o.kind==='spark') {
       ctx.beginPath(); ctx.arc(o.x,o.y,o.r*(1-o.t/o.life*0.6),0,7); ctx.fill();
     } else if (o.kind==='ring') {
-      ctx.strokeStyle=o.c; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(o.x,o.y,o.r+o.grow*o.t/o.life,0,7); ctx.stroke();
+      ctx.strokeStyle=o.c; ctx.lineWidth=o.lw||4; ctx.beginPath(); ctx.arc(o.x,o.y,o.r+o.grow*o.t/o.life,0,7); ctx.stroke();
     } else if (o.kind==='star') {
       ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(o.rot); star(o.r*Math.min(1,o.t*6)); ctx.restore();
     } else if (o.kind==='drop') {
       ctx.strokeStyle=o.c; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(o.x,o.y); ctx.lineTo(o.x-o.len*0.05,o.y-o.len); ctx.stroke();
-      if (o.y > H+50) { o.y = -R(0,80); }
+      if (o.y > H+50) { if (o.once) return false; o.y = -R(0,80); }
+    } else if (o.kind==='face') {
+      face(o, o.x+sx, o.y);
+    } else if (o.kind==='twinkle') {
+      ctx.save(); ctx.globalAlpha *= Math.sin(Math.PI*o.t/o.life); twinkle(o.x, o.y, o.r); ctx.restore();
+    } else if (o.kind==='bigheart') {
+      const u = o.t; const sc = u<0.35 ? 1.12*(1-(1-u/0.35)**3) : 1 + Math.max(0, Math.sin((u-0.35)*Math.PI*2.4))*0.12;
+      ctx.save(); ctx.translate(o.x, o.y); ctx.scale(sc, sc); ctx.lineWidth = 6; heart(0, -o.r*0.4, o.r); ctx.stroke(); ctx.restore();
+    } else if (o.kind==='word') {
+      ctx.save(); ctx.translate(o.x+sx, o.y); ctx.rotate(o.tilt); ctx.scale(Math.min(1,o.t*6), Math.min(1,o.t*6));
+      ctx.font = `800 ${o.fs}px Unbounded, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (o.bare) { ctx.lineWidth = o.fs*0.16; ctx.strokeStyle = '#0A0A0A'; ctx.strokeText(o.txt, 0, 0); ctx.fillStyle = o.c; ctx.fillText(o.txt, 0, 0); }
+      else { const w = ctx.measureText(o.txt).width + o.fs*0.9, h = o.fs*1.5; ctx.fillStyle = o.c; ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 3; rrect(-w/2,-h/2,w,h,h/2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#0A0A0A'; ctx.fillText(o.txt, 0, o.fs*0.04); }
+      ctx.restore();
+    } else if (o.kind==='streamer') {
+      ctx.strokeStyle = o.c; ctx.lineWidth = o.lw; ctx.beginPath();
+      for (let j=0;j<=12;j++){ const py = o.y - j*o.len/12, px = o.x + Math.sin(o.t*4 + j*0.7 + o.sway)*14*(o.lw/9); j ? ctx.lineTo(px,py) : ctx.moveTo(px,py); }
+      ctx.stroke();
+    } else if (o.kind==='beam') {
+      const a = o.a0 + Math.sin(o.t*2.6 + o.ph)*0.55, L = Math.hypot(W,H);
+      ctx.save(); ctx.globalAlpha *= Math.min(1, o.t*5);
+      ctx.strokeStyle = o.c; ctx.lineWidth = o.lw; ctx.beginPath(); ctx.moveTo(o.x,o.y); ctx.lineTo(o.x+Math.cos(a)*L, o.y+Math.sin(a)*L); ctx.stroke();
+      ctx.strokeStyle = '#F5F5F7'; ctx.lineWidth = o.lw*0.3; ctx.stroke(); ctx.restore();
+    } else if (o.kind==='bill') {
+      ctx.save(); ctx.translate(o.x+sx, o.y); ctx.rotate(o.rot); ctx.scale(1, Math.cos(o.t*3+o.sway));
+      ctx.fillStyle = o.c; rrect(-o.w/2,-o.h/2,o.w,o.h,6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0A0A0A'; ctx.font = `800 ${o.h*0.62}px Unbounded, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('$', 0, o.h*0.04); ctx.restore();
+      if (o.y > H+80) return false;
+    } else if (o.kind==='coin') {
+      ctx.save(); ctx.translate(o.x+sx, o.y); ctx.scale(Math.cos(o.t*5+o.sway), 1); ctx.beginPath(); ctx.arc(0,0,o.r,0,7); ctx.fill(); ctx.stroke(); ctx.restore();
+      if (o.y > H+80) return false;
+    } else if (o.kind==='meteor') {
+      ctx.strokeStyle = o.c; ctx.lineWidth = o.r*1.4; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x - o.vx*0.16, o.y - o.vy*0.16); ctx.stroke();
+      ctx.fillStyle = '#F5F5F7'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill();
+    } else if (o.kind==='ember') {
+      ctx.beginPath(); ctx.arc(o.x + Math.sin(o.t*8+o.r)*6, o.y, Math.max(0.5, o.r*(1-o.t/o.life)), 0, 7); ctx.fill();
+    } else if (o.kind==='ray') {
+      const d = o.d + o.sp*o.t; ctx.strokeStyle = o.c; ctx.lineWidth = o.lw; ctx.beginPath();
+      ctx.moveTo(o.x+Math.cos(o.a)*d, o.y+Math.sin(o.a)*d); ctx.lineTo(o.x+Math.cos(o.a)*(d+o.len), o.y+Math.sin(o.a)*(d+o.len)); ctx.stroke();
+    } else if (o.kind==='cloud') {
+      const sc = Math.min(1, o.t*5), x = o.x + Math.sin(o.t*2)*6, r = o.r*sc;
+      ctx.beginPath(); ctx.arc(x-r*0.8, o.y, r*0.65, 0, 7); ctx.arc(x, o.y-r*0.35, r*0.85, 0, 7); ctx.arc(x+r*0.85, o.y, r*0.6, 0, 7); ctx.fill();
+      rrect(x-r*1.45, o.y-r*0.1, r*2.9, r*0.7, r*0.35); ctx.fill();
+    } else if (o.kind==='anger') {
+      const pulse = 1 + Math.sin(o.t*14)*0.12, r = o.r*pulse*Math.min(1,o.t*6);
+      ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = o.c; ctx.lineWidth = r*0.28;
+      for (let q=0;q<4;q++){ ctx.rotate(Math.PI/2); ctx.beginPath(); ctx.moveTo(r*0.25, r); ctx.quadraticCurveTo(r*0.3, r*0.3, r, r*0.25); ctx.stroke(); }
+      ctx.restore();
+    } else if (o.kind==='puff') {
+      ctx.save(); ctx.globalAlpha *= 0.85*(1-o.t/o.life); ctx.beginPath(); ctx.arc(o.x, o.y, o.r*(1+o.t*1.6), 0, 7); ctx.fill(); ctx.restore();
+    } else if (o.kind==='flash') {
+      if (o.soft) { ctx.globalAlpha = 0.45*Math.max(0, 1-o.t/0.25); ctx.fillRect(0,0,W,H); }
+      else { const on = Math.max(0, Math.sin(o.t/o.life*Math.PI*3)); ctx.globalAlpha = 0.22*on; ctx.fillRect(0,0,W,H); ctx.globalAlpha = on; ctx.strokeStyle = o.c; ctx.lineWidth = 24; ctx.strokeRect(12,12,W-24,H-24); }
+    } else if (o.kind==='bolt') {
+      if (o.t < 0.12 || (o.t > 0.2 && o.t < 0.34) || o.t > 0.42) {
+        ctx.beginPath(); o.pts.forEach(([x,y],j) => j ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+        ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = o.lw*1.8; ctx.stroke(); ctx.strokeStyle = o.c; ctx.lineWidth = o.lw; ctx.stroke();
+      }
+    } else if (o.kind==='note') {
+      const x = o.x+sx, y = o.y, r = o.r*Math.min(1,o.t*6);
+      ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(o.t*3)*0.2);
+      ctx.beginPath(); ctx.ellipse(0, 0, r*0.5, r*0.36, -0.4, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = o.c; ctx.lineWidth = r*0.16; ctx.beginPath(); ctx.moveTo(r*0.42, -r*0.1); ctx.lineTo(r*0.42, -r*1.5); ctx.quadraticCurveTo(r*0.9, -r*1.2, r*0.95, -r*0.75); ctx.stroke();
+      ctx.restore();
+    } else if (o.kind==='spot') {
+      const rr = o.r*Math.min(1, o.t*3);
+      ctx.save(); ctx.globalAlpha *= 0.6; ctx.fillStyle = '#0A0A0A'; ctx.beginPath(); ctx.rect(0,0,W,H); ctx.arc(o.x, o.y, rr, 0, 7, true); ctx.fill('evenodd'); ctx.restore();
+      ctx.strokeStyle = '#FFE14D'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(o.x, o.y, rr, 0, 7); ctx.stroke();
+    } else if (o.kind==='flake') {
+      ctx.beginPath(); ctx.arc(o.x+sx, o.y, o.r, 0, 7); ctx.fill();
+      if (o.y > H+20) o.y = -10;
+    } else if (o.kind==='bubble') {
+      const x = o.x+sx; ctx.strokeStyle = o.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, o.y, o.r, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#F5F5F7'; ctx.beginPath(); ctx.arc(x, o.y, o.r*0.7, Math.PI*1.15, Math.PI*1.45); ctx.stroke();
+      if (o.y < -o.r*2) return false;
     }
     return true;
   });
@@ -609,12 +888,24 @@ function tick(now){
 const DARK = location.protocol === 'https:' || (LOCAL && !OVERLAY);
 if (LOCAL && !OVERLAY) { S.live = false; $('liveBtn').hidden = true; }
 document.body.classList.toggle('preview-bg', DARK && !S.live);
-renderGestures(); renderCustom(); syncControls(); renderStatus();
+renderGestures(); renderCustom(); renderTryAll(); syncControls(); renderStatus();
+$('hearRow').hidden = !LOCAL;
+if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.`;
+if (HOSTED) {
+  $('setupEcamm').remove(); $('setupHosted').hidden = false;
+  $('camHelp').textContent = 'Pick your real webcam. A virtual camera from your streaming app also works, but it includes this overlay.';
+  const url = location.origin + location.pathname + '?for=stream' + location.hash;
+  $('streamUrl').value = url;
+  $('copyStream').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); $('copyStream').textContent = 'Copied!'; } catch { $('streamUrl').select(); $('copyStream').textContent = 'Select it and copy'; }
+    setTimeout(()=>$('copyStream').textContent='Copy stream link', 2000);
+  };
+} else $('setupHosted').remove();
 if (OVERLAY) {
   // Ecamm side: no panel, no camera. Play what Chrome sends.
   $('panel').remove(); $('hint').remove();
   document.body.classList.remove('preview-bg');
-  relayConnect(d => { if (EFFECTS[d.effect]) play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null); }, () => play('ready'));
+  relayConnect(d => { if (EFFECTS[d.effect]) { play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null); if (SND[d.snd]) sfx(d.snd, d.vol); } }, () => play('ready'));
 } else {
   if (S.live) setLive(true);
   if (S.camOn) startCam();
