@@ -40,7 +40,11 @@ p{margin:0}
 section{display:flex;flex-direction:column;gap:12px}
 section>h2{margin:0}
 
-.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.head{display:flex;flex-direction:column;gap:12px}
+/* One fixed-height line, so a changing gesture name never moves the panel */
+.status{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;height:36px;overflow:hidden}
+.status .pill{white-space:nowrap;flex:none}
+.status .pill.gest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:20px}
 .pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;border:2px solid var(--line)}
 .pill.on{background:var(--lime);color:var(--on);border-color:var(--lime)}
 .pill.err{background:var(--danger);color:var(--on);border-color:var(--danger)}
@@ -111,9 +115,10 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
 <div id="hint" aria-hidden="true"><p class="hint-big">Show a peace sign</p><p class="muted">Or press 1 to 7 to test each effect.</p></div>
 
 <aside id="panel" aria-label="Reaction settings">
-  <header class="row" style="justify-content:space-between">
+  <header class="head">
     <p class="mark">live<b>reactions</b></p>
     <div class="status" id="status" aria-live="polite"></div>
+    <div class="status" id="gestNow" aria-live="polite"></div>
   </header>
 
   <section>
@@ -279,7 +284,8 @@ function renderStatus(){
     : camState==='loading' ? '<span class="pill"><span class="loading"><i></i><i></i><i></i></span>Starting</span>'
     : camState==='err' ? '<span class="pill err">Camera off</span>' : '<span class="pill">Camera off</span>';
   const link = !LOCAL ? '' : sendState==='ok' ? `<span class="pill on">Reaching ${DEST}</span>` : sendState==='err' ? `<span class="pill err">Not reaching ${DEST}</span>` : '<span class="pill">Press a test button</span>';
-  $('status').innerHTML = cam + link + (lastGesture ? `<span class="pill gest">${esc(lastGesture)}</span>` : '');
+  $('status').innerHTML = cam + link;
+  $('gestNow').innerHTML = lastGesture ? `<span class="muted">Last gesture</span><span class="pill gest">${esc(lastGesture)}</span>` : '<span class="muted">Show a gesture to the camera.</span>';
 }
 
 // ---------- lists ----------
