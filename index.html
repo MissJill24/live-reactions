@@ -112,7 +112,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<div id="hint" aria-hidden="true"><p class="hint-big">Show a peace sign</p><p class="muted">Or press 1 to 7 to test each effect.</p></div>
+<div id="hint" aria-hidden="true"><p class="hint-big">Show a peace sign</p><p class="muted">Or press 1 to 9 to test each gesture.</p></div>
 
 <aside id="panel" aria-label="Reaction settings">
   <header class="head">
@@ -145,7 +145,7 @@ textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);
     <h2>My poses</h2>
     <ul class="list" id="customList"></ul>
     <div class="rec">
-      <p class="muted">Hold any hand pose in front of the camera. It records for 1 second after a 3 second countdown.</p>
+      <p class="muted">Hold any pose with one hand or both hands. It records for 1 second after a 3 second countdown. A pose recorded with both hands plays only when both hands match.</p>
       <div class="row">
         <label style="flex:1 1 150px">Pose name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
         <label style="flex:1 1 120px">Effect<select id="poseFx"></select></label>
@@ -260,7 +260,9 @@ const SND = Object.fromEntries(SOUNDS);
 const GESTURES = [
   ['Victory','Peace sign','balloons'], ['Thumb_Up','Thumbs up','yes'], ['Open_Palm','Open palm','confetti'],
   ['ILoveYou','I love you sign','hearts'], ['Pointing_Up','Point up','fireworks'], ['Thumb_Down','Thumbs down','rain'],
-  ['Closed_Fist','Fist','none']
+  ['Closed_Fist','Fist','none'],
+  // Two hands: these play only when both hands show the same sign, and then the one-hand sign does not play.
+  ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','letsgo'], ['Two_Victory','Two peace signs','sparkles']
 ];
 
 // ---------- settings ----------
@@ -269,6 +271,7 @@ const defaults = () => ({map:Object.fromEntries(GESTURES.map(g=>[g[0],g[2]])), s
 let S = defaults();
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (!S.snd || typeof S.snd!=='object') S.snd = {};
+S.map = Object.assign(defaults().map, S.map || {});
 if (!Array.isArray(S.off)) S.off = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -300,7 +303,7 @@ function renderGestures(){
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.samples.length} samples</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.two ? 'Two hands, ' : ''}${c.samples.length} samples</small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
@@ -477,7 +480,7 @@ function dist(a, b, flip){
 }
 function bestCustom(f){
   let best = null;
-  for (const c of S.custom) for (const smp of c.samples) {
+  for (const c of S.custom) if (!c.two) for (const smp of c.samples) {
     const d = Math.min(dist(f, smp, false), dist(f, smp, true));
     if (!best || d < best.d) best = { c, d };
   }
@@ -513,6 +516,16 @@ function startTicker(){
     ticker = { terminate: () => clearInterval(id) };
   }
 }
+const pairD = (a, b) => Math.min(dist(a, b, false), dist(a, b, true));
+// Both hands must match their own half of the pose. Hands are compared left to right, and also swapped.
+function bestTwo(fa, fb){
+  let best = null;
+  for (const c of S.custom) if (c.two) for (const [sa, sb] of c.samples) {
+    const d = Math.min(Math.max(pairD(fa, sa), pairD(fb, sb)), Math.max(pairD(fa, sb), pairD(fb, sa)));
+    if (!best || d < best.d) best = { c, d };
+  }
+  return best;
+}
 function loop(){
   if (!recognizer || video.readyState < 2 || video.currentTime === lastVideoTime) return;
   lastVideoTime = video.currentTime;
@@ -522,21 +535,33 @@ function loop(){
   if (dots.width !== video.videoWidth) { dots.width = video.videoWidth; dots.height = video.videoHeight; }
   dctx.clearRect(0,0,dots.width,dots.height);
   let closestTxt = '';
-  (res.landmarks||[]).forEach((lm, i) => {
+  const hands = (res.landmarks||[]).map((lm, i) => {
     // draw dots in setup view
     if (!S.live) { dctx.fillStyle = '#22E4F2'; for (const p of lm) { dctx.beginPath(); dctx.arc(p.x*dots.width, p.y*dots.height, 5, 0, 7); dctx.fill(); } }
-    const c = lm[9]; const pos = { x: S.mirror ? 1-c.x : c.x, y: c.y };
-    const f = features(lm);
-    if (recording && recording.phase==='rec' && i===0) recording.samples.push(f);
-    const bc = bestCustom(f);
-    if (bc) closestTxt = `Closest pose: ${bc.c.name} (${bc.d < S.strict ? 'match' : 'no match'})`;
-    if (bc && bc.d < S.strict) { consider(bc.c.id, bc.c.name, bc.c.effect, pos, now, seen, bc.c.snd); return; }
-    const g = res.gestures?.[i]?.[0];
-    if (g && g.categoryName !== 'None' && g.score > 0.6) {
-      const def = GESTURES.find(x=>x[0]===g.categoryName);
-      if (def && !S.off.includes(def[0])) consider(def[0], def[1], S.map[def[0]], pos, now, seen, S.snd[def[0]]);
+    const c = lm[9];
+    return { f: features(lm), pos: { x: S.mirror ? 1-c.x : c.x, y: c.y }, x: lm[0].x, g: res.gestures?.[i]?.[0] };
+  }).sort((a, b) => a.x - b.x);
+  if (recording && recording.phase==='rec' && hands.length) recording.frames.push(hands.slice(0, 2).map(h => h.f));
+  const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
+  if (hands.length >= 2) {
+    const [a, b] = hands, mid = { x:(a.pos.x+b.pos.x)/2, y:(a.pos.y+b.pos.y)/2 };
+    const bt = bestTwo(a.f, b.f);
+    if (bt) closestTxt = `Closest two-hand pose: ${bt.c.name} (${bt.d < S.strict ? 'match' : 'no match'})`;
+    if (bt && bt.d < S.strict) { consider(bt.c.id, bt.c.name, bt.c.effect, mid, now, seen, bt.c.snd); hands.length = 0; }
+    else if (okG(a.g) && okG(b.g) && a.g.categoryName === b.g.categoryName) {
+      const def = GESTURES.find(x => x[0] === 'Two_' + a.g.categoryName);
+      if (def && !S.off.includes(def[0])) { consider(def[0], def[1], S.map[def[0]], mid, now, seen, S.snd[def[0]]); hands.length = 0; }
     }
-  });
+  }
+  for (const h of hands) {
+    const bc = bestCustom(h.f);
+    if (bc && !closestTxt) closestTxt = `Closest pose: ${bc.c.name} (${bc.d < S.strict ? 'match' : 'no match'})`;
+    if (bc && bc.d < S.strict) { consider(bc.c.id, bc.c.name, bc.c.effect, h.pos, now, seen, bc.c.snd); continue; }
+    if (okG(h.g)) {
+      const def = GESTURES.find(x=>x[0]===h.g.categoryName);
+      if (def && !S.off.includes(def[0])) consider(def[0], def[1], S.map[def[0]], h.pos, now, seen, S.snd[def[0]]);
+    }
+  }
   for (const k in since) if (!seen.has(k)) delete since[k];
   if (!S.live) $('closest').textContent = closestTxt;
 }
@@ -546,18 +571,22 @@ $('recBtn').onclick = async () => {
   if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
   const name = $('poseName').value.trim() || `Pose ${S.custom.length+1}`;
   $('recBtn').disabled = true;
-  recording = { phase:'wait', samples:[] };
+  recording = { phase:'wait', frames:[] };
   for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; await new Promise(r=>setTimeout(r,1000)); }
   $('recMsg').textContent = 'Hold it...'; recording.phase = 'rec';
   await new Promise(r=>setTimeout(r,1000));
-  const smp = recording.samples; recording = null;
-  if (smp.length < 5) { $('recMsg').textContent = 'No hand seen. Keep your hand in view and try again.'; }
+  const frames = recording.frames; recording = null;
+  // Mostly two hands in view while recording: it becomes a two-hand pose that needs both hands.
+  const twoF = frames.filter(f => f.length === 2), two = twoF.length >= frames.length*0.6;
+  const smp = two ? twoF : frames.map(f => f[0]);
+  if (smp.length < 5) { $('recMsg').textContent = 'No hand seen. Keep your hands in view and try again.'; }
   else {
+    const r3 = f => f.map(p=>[+p[0].toFixed(3), +p[1].toFixed(3)]);
     const step = Math.max(1, Math.floor(smp.length/12));
-    const samples = smp.filter((_,i)=>i%step===0).slice(0,12).map(f=>f.map(p=>[+p[0].toFixed(3), +p[1].toFixed(3)]));
-    S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', samples });
+    const samples = smp.filter((_,i)=>i%step===0).slice(0,12).map(x => two ? x.map(r3) : r3(x));
+    S.custom.push({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', two, samples });
     save(); renderCustom(); $('poseName').value = '';
-    $('recMsg').textContent = 'Pose saved! Try it now.';
+    $('recMsg').textContent = two ? 'Two-hand pose saved! It plays only when both hands match.' : 'Pose saved! Try it now.';
     play('stars');
   }
   $('recBtn').disabled = false;
