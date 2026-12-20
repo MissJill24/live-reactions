@@ -11,55 +11,86 @@
 <style>
 :root{
   --stage:#0A0A0A;--surface:#161616;--raised:#222226;--ink:#F5F5F7;--muted:#A8A8B0;--line:#5C5C66;
-  --cyan:#22E4F2;--pink:#FF3EA5;--lemon:#FFE14D;--violet:#9B6BFF;--lime:#C6FF3D;--on:#0A0A0A;--danger:#FF5C5C;
-  --pop:cubic-bezier(.34,1.56,.64,1);--drop:cubic-bezier(.5,0,.9,.4);
+  --cyan:#22E4F2;--cyanT:#22E4F2;--pink:#FF3EA5;--pinkT:#FF3EA5;--lemon:#FFE14D;--violet:#9B6BFF;--lime:#C6FF3D;--on:#0A0A0A;
+  --edge:#FFFFFF;--danger:#FF5C5C;--focus:#22E4F2;--ok:#C6FF3D;
+  --pop:cubic-bezier(.34,1.56,.64,1);
+  --display:"Unbounded","DM Sans",system-ui,sans-serif;--body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--nums:"Space Grotesk","DM Sans",sans-serif;
   color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --stage:#FFFFFF;--surface:#F6F7F9;--raised:#ECEEF2;--ink:#0A0A0A;--muted:#55555E;--line:#8A8F99;
+  --cyanT:#00727D;--pinkT:#C2186B;--edge:#0A0A0A;--danger:#C62828;--focus:#00727D;--ok:#2E7D32;color-scheme:light;
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:transparent;overflow:hidden}
-body{color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
-body.preview-bg{background:var(--stage)}
-#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1}
+html,body{margin:0;height:100%;background:transparent}
+body{color:var(--ink);font:16px/1.5 var(--body)}
+body.app{background:var(--stage);overflow:hidden}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+body.app #fx{border-radius:12px}
 
-#hint{position:fixed;z-index:0;right:48px;bottom:48px;max-width:min(520px,calc(100vw - 520px));text-align:left}
-.hint-big{font:800 40px/1.05 Unbounded,sans-serif;text-transform:uppercase;color:var(--lemon);margin-bottom:12px}
-body.live #hint{display:none}
-@media(max-width:900px){#hint{display:none}}
-#panel{position:fixed;z-index:2;top:16px;left:16px;bottom:16px;width:min(420px,calc(100vw - 32px));
-  background:var(--surface);border:2px solid var(--cyan);border-radius:16px;overflow:auto;padding:24px;
-  display:flex;flex-direction:column;gap:24px;animation:pop .5s var(--pop)}
-body.live #panel{display:none}
-@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.04);opacity:1}100%{transform:scale(1)}}
+/* top bar, like Everybody Play */
+.top{display:flex;align-items:center;gap:16px;padding:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.np-wordmark{font:800 22px/1 "Bricolage Grotesque",var(--body);letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.np-wordmark b{font-weight:800}
+.np-d{position:relative;display:inline-block;line-height:1}
+.np-d::after{content:"";position:absolute;left:50%;top:-.05em;width:.25em;height:.25em;border-radius:50%;transform:translateX(-50%);background:#22E4F2}
+.np-d.d2{margin-right:.035em}.np-d.d2::after{margin-left:.015em;background:#FF3EA5}.np-d.d3::after{background:#FFE14D}
+:root[data-theme="light"] .np-d.d1::after{background:#00A3B1}
+:root[data-theme="light"] .np-d.d2::after{background:#E0207F}
+:root[data-theme="light"] .np-d.d3::after{background:#F2B800}
+.prod{font:800 15px/1 var(--display);padding-left:12px;border-left:2px solid var(--line)}
+.tabs{display:flex;gap:4px;background:var(--surface);border-radius:999px;padding:4px;flex-wrap:wrap}
+.tabs button{border:0;min-height:40px;padding:0 16px;font-weight:700;color:var(--muted);background:transparent}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--cyan);color:var(--on)}
 
-.mark{font:800 26px/1 "Bricolage Grotesque","Unbounded",sans-serif;letter-spacing:-.02em;margin:0}
-.mark b{color:var(--cyan)}
-h2{font:800 14px/1.2 Unbounded,sans-serif;text-transform:uppercase;margin:0 0 12px;letter-spacing:.01em}
+/* main layout: settings on the left, the big live preview on the right */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:20px;padding:4px 20px 20px}
+#app{display:flex;flex-direction:column;height:100vh}
+.card{background:var(--surface);border-radius:16px;padding:20px}
+.side{overflow:auto;display:flex;flex-direction:column;gap:20px}
+.pane{display:flex;flex-direction:column;gap:20px}
+.preview{display:flex;flex-direction:column;gap:12px;min-height:0}
+.pvBar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.pvBar label{flex:1 1 220px}
+.pvBar .primary{flex:none}
+#cam{position:relative;border-radius:12px;overflow:hidden;background:var(--raised);aspect-ratio:16/9;width:100%;max-height:calc(100vh - 250px);margin:0 auto}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror video,#cam.mirror canvas{transform:scaleX(-1)}
+#cam .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);font-size:15px}
+#stageMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 32px/1.1 var(--display);text-transform:uppercase;text-align:center;color:#0A0A0A;pointer-events:none;z-index:2}
+#stageMsg:empty{display:none}
+#stageMsg span{display:inline-block;background:var(--lemon);border:3px solid #fff;border-radius:999px;padding:12px 28px;box-shadow:6px 6px 0 0 var(--pink);white-space:nowrap}
+#stageMsg .n{font-size:96px;line-height:1;padding:16px 44px}
+.pvFoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:40px}
+#stageInfo{margin:0 0 0 auto;color:var(--muted);font-size:14px}
+
+h2{font:800 14px/1.2 var(--display);text-transform:uppercase;margin:0;letter-spacing:.01em}
+h3{font:700 13px/1.2 var(--body);color:var(--muted);margin:0}
 p{margin:0}
 .muted{color:var(--muted);font-size:14px}
 section{display:flex;flex-direction:column;gap:12px}
-section>h2{margin:0}
+.sub{background:var(--raised);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 
-.head{display:flex;flex-direction:column;gap:12px}
-/* One fixed-height line, so a changing gesture name never moves the panel */
-.status{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;height:36px;overflow:hidden}
-.status .pill{white-space:nowrap;flex:none}
-.status .pill.gest{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:20px}
-.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;border:2px solid var(--line)}
+.status{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;overflow:hidden}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;border:2px solid var(--line);white-space:nowrap;flex:none}
 .pill.on{background:var(--lime);color:var(--on);border-color:var(--lime)}
-.pill.err{background:var(--danger);color:var(--on);border-color:var(--danger)}
-.pill.gest{background:var(--pink);color:var(--on);border-color:#fff}
+.pill.err{background:var(--danger);color:#0A0A0A;border-color:var(--danger)}
+:root[data-theme="light"] .pill.err{color:#fff}
+.pill.gest{background:var(--pink);color:var(--on);border-color:var(--edge)}
 .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
 
 button,select,input[type=text]{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;border-radius:999px;padding:0 18px;cursor:pointer;font-weight:700;background:transparent;border:2px solid var(--line);transition:transform .12s,box-shadow .12s}
 button:hover{border-color:var(--ink)}
-button.primary{background:var(--cyan);color:var(--on);border-color:#fff;box-shadow:4px 4px 0 0 var(--pink)}
+button.primary{background:var(--cyan);color:var(--on);border-color:var(--edge);box-shadow:4px 4px 0 0 var(--pink)}
 button.primary:active{transform:translate(4px,4px);box-shadow:0 0 0 0 var(--pink)}
-button.small{min-height:44px;padding:0 14px;font-size:14px}
+button.small{font-size:14px;padding:0 14px}
 button.icon{width:44px;padding:0;display:inline-grid;place-items:center}
 button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 select,input[type=text]{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--raised);padding:0 14px;width:100%}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-size:6px 6px;background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-repeat:no-repeat;padding-right:36px}
 label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
@@ -67,169 +98,182 @@ label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6
 .row>*{flex:1 1 auto}
 .row>button{flex:none}
 
-#cam{position:relative;border-radius:16px;overflow:hidden;background:var(--raised);aspect-ratio:16/9;border:2px solid var(--line)}
-#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#cam.mirror video,#cam.mirror canvas{transform:scaleX(-1)}
-#cam .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);font-size:14px}
-
 .list{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;background:var(--raised);border-radius:24px;padding:8px 8px 8px 16px;border:2px solid transparent}
-.list .pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:-8px}
+.list li{display:grid;grid-template-columns:32px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;background:var(--raised);border-radius:16px;padding:8px 8px 8px 4px;border:2px solid transparent}
 .list li.hit{border-color:var(--pink);animation:wig .6s}
-.list li.custom{grid-template-columns:minmax(0,1fr) 44px 44px}
+.list li.dragging{border-color:var(--cyan);opacity:.85}
+.list .pair{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:-4px}
 .list .nm{font-weight:700;font-size:15px;line-height:1.2}
 .list .nm small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .list select{min-height:40px;font-size:14px}
-@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+.grip{width:32px;min-height:44px;padding:0;border:0;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;border-radius:12px}
+.grip:hover{color:var(--ink)}
+.grip:active{cursor:grabbing}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
 
-.stack{display:flex;flex-direction:column;gap:12px}
-.stack.off{opacity:.5;pointer-events:none}
-#tryAll{display:flex;flex-direction:column;gap:12px}
-#tryAll h3{font:700 13px/1.2 "DM Sans",sans-serif;color:var(--muted);margin:0;text-transform:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{font-size:14px;padding:0 14px;background:var(--raised);border-color:var(--raised)}
-.chips button:hover{border-color:var(--cyan)}
-.tag{font-size:11px;font-weight:700;background:var(--violet);color:var(--on);border-radius:999px;padding:1px 7px;margin-left:4px}
-#stage{position:fixed;z-index:0;left:calc(min(420px,100vw - 32px) + 48px);right:32px;top:32px;bottom:32px;display:flex;flex-direction:column;justify-content:center;gap:12px;pointer-events:none}
-#stage #cam{width:100%;max-height:calc(100vh - 110px);aspect-ratio:16/9;border:3px solid var(--cyan);margin:0 auto}
-#stageMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 40px/1.1 Unbounded,sans-serif;text-transform:uppercase;text-align:center;color:var(--on);pointer-events:none}
-#stageMsg:empty{display:none}
-#stageMsg span{display:inline-block;background:var(--lemon);border:3px solid #fff;border-radius:999px;padding:12px 32px;box-shadow:6px 6px 0 0 var(--pink)}
-#stageMsg .n{font-size:120px;line-height:1;padding:16px 48px}
-#stageInfo{margin:0;text-align:center;color:var(--muted);font-size:15px;min-height:24px}
-body.staged #hint{display:none}
-@media(max-width:900px){#stage{left:16px;right:16px;top:16px;bottom:auto}}
-.seg{display:flex;gap:8px}
-.seg label{flex:1;flex-direction:row;cursor:pointer}
-.seg input{position:absolute;opacity:0}
-.seg span{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;border:2px solid var(--line);font-weight:700;color:var(--ink);font-size:15px}
-.seg input:checked+span{background:var(--cyan);color:var(--on);border-color:#fff}
-.seg input:focus-visible+span{outline:3px solid var(--cyan);outline-offset:2px}
-.rec{background:var(--raised);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-#recMsg{font-weight:700}
-.big{font:800 48px/1 Unbounded,sans-serif;color:var(--lemon)}
+.big{font:800 48px/1 var(--display);color:var(--lemon)}
 input[type=range]{width:100%;accent-color:var(--cyan);height:28px}
-.num{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+:root[data-theme="light"] input[type=range]{accent-color:#00727D}
+.num{font-family:var(--nums);font-variant-numeric:tabular-nums}
 .toggle{flex-direction:row;align-items:center;gap:12px;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
 .toggle input{width:22px;height:22px;accent-color:var(--cyan)}
 ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
-textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);color:var(--ink);border:2px solid var(--line);padding:12px;font:14px/1.4 "Space Grotesk",monospace}
-.foot{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-24px;background:var(--surface);padding:12px 0 24px;margin-bottom:-24px}
-.foot button.primary{flex:1}
+textarea{width:100%;min-height:80px;border-radius:16px;background:var(--raised);color:var(--ink);border:2px solid var(--line);padding:12px;font:14px/1.4 var(--nums)}
 .loading{display:inline-flex;gap:4px;vertical-align:middle}
-.loading i{width:8px;height:8px;border-radius:50%;animation:b 0.9s infinite}
+.loading i{width:8px;height:8px;border-radius:50%;animation:b .9s infinite}
 .loading i:nth-child(1){background:var(--cyan)}.loading i:nth-child(2){background:var(--pink);animation-delay:.15s}.loading i:nth-child(3){background:var(--lemon);animation-delay:.3s}
 @keyframes b{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.stack{display:flex;flex-direction:column;gap:12px}
+.stack.off{opacity:.5;pointer-events:none}
+#tryAll{display:flex;flex-direction:column;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-size:14px;padding:0 14px;background:var(--raised);border-color:var(--raised)}
+.chips button:hover{border-color:var(--cyanT)}
+.tag{font-size:11px;font-weight:700;background:var(--violet);color:var(--on);border-radius:999px;padding:1px 7px;margin-left:4px}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;flex-direction:row;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg span{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;border:2px solid var(--line);font-weight:700;color:var(--ink);font-size:15px}
+.seg input:checked+span{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+#recMsg{font-weight:700}
+
+@media (max-width:900px){
+  body.app{overflow:auto}
+  #app{height:auto}
+  .main{grid-template-columns:1fr}
+  .stageCol{order:-1}
+  .side{overflow:visible}
+  #cam{max-height:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:opacity .15s!important}}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="stage" hidden><div id="stageSlot"></div><div id="stageMsg" aria-live="assertive"></div><p id="stageInfo"></p></div>
 
-<div id="hint" aria-hidden="true"><p class="hint-big">Show a peace sign</p><p class="muted">Or press 1 to 9 to test each gesture.</p></div>
-
-<aside id="panel" aria-label="Reaction settings">
-  <header class="head">
-    <p class="mark">live<b>reactions</b></p>
-    <div class="status" id="status" aria-live="polite"></div>
-    <div class="status" id="gestNow" aria-live="polite"></div>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="np-wordmark" role="img" aria-label="Miss Jill">m<span class="np-d d1">&#305;</span>ss <b><span class="np-d d2">&#567;</span><span class="np-d d3">&#305;</span>ll</b></span><span class="prod">Live reactions</span></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="gestures" aria-selected="true">Gestures</button>
+      <button role="tab" data-tab="moves" aria-selected="false">My moves</button>
+      <button role="tab" data-tab="reactions" aria-selected="false">Reactions</button>
+      <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+      <button role="tab" data-tab="setup" aria-selected="false">Set up</button>
+    </nav>
+    <button class="small" id="themeBtn"></button>
   </header>
 
-  <section>
-    <div id="camHome"><div id="cam"><video id="video" playsinline muted></video><canvas id="dots"></canvas><div class="empty" id="camEmpty">Start the camera to see your hands here.</div></div></div>
-    <div class="row">
-      <label style="flex:1 1 180px">Camera<select id="camSel"><option value="">Default camera</option></select></label>
-      <button class="small" id="bigBtn" style="align-self:flex-end">Big preview</button>
-    </div>
-    <p class="muted" id="camHelp">Pick your real webcam. The Ecamm virtual camera also works, but it includes this overlay.</p>
-  </section>
-
-  <section>
-    <h2>Gestures</h2>
-    <ul class="list" id="gestList"></ul>
-    <button class="small" id="gestBack" data-gback="1" hidden></button>
-  </section>
-
-  <section>
-    <h2>All reactions</h2>
-    <p class="muted">Tap one to try it. Pick any of them for a gesture above.</p>
-    <div id="tryAll"></div>
-  </section>
-
-  <section>
-    <h2>My poses</h2>
-    <ul class="list" id="customList"></ul>
-    <div class="rec">
-      <div class="seg" role="radiogroup" aria-label="What to record">
-        <label><input type="radio" name="recKind" value="still" checked><span>Still pose</span></label>
-        <label><input type="radio" name="recKind" value="move"><span>Movement</span></label>
+  <main class="main">
+    <aside class="side card" aria-label="Reaction settings">
+      <div class="pane" data-pane="gestures" role="tabpanel">
+        <section>
+          <h2>Gestures</h2>
+          <p class="muted">Drag the handle to reorder. Keys 1 to 9 test them in this order.</p>
+          <ul class="list" id="gestList"></ul>
+          <button class="small" id="gestBack" data-gback="1" hidden></button>
+        </section>
       </div>
-      <p class="muted" id="recHelp"></p>
-      <label id="durRow" hidden>Movement length<select id="recDur"><option value="1">1 second</option><option value="1.5">1.5 seconds</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
-      <div class="row">
-        <label style="flex:1 1 150px">Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
-        <label style="flex:1 1 120px">Effect<select id="poseFx"></select></label>
+
+      <div class="pane" data-pane="moves" role="tabpanel" hidden>
+        <section>
+          <h2>My moves</h2>
+          <ul class="list" id="customList"></ul>
+        </section>
+        <section class="sub">
+          <h2>Record a new one</h2>
+          <div class="seg" role="radiogroup" aria-label="What to record">
+            <label><input type="radio" name="recKind" value="still" checked><span>Still pose</span></label>
+            <label><input type="radio" name="recKind" value="move"><span>Movement</span></label>
+          </div>
+          <p class="muted" id="recHelp"></p>
+          <label id="durRow" hidden>Movement length<select id="recDur"><option value="1">1 second</option><option value="1.5">1.5 seconds</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
+          <div class="row">
+            <label style="flex:1 1 150px">Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
+            <label style="flex:1 1 150px">Reaction<select id="poseFx"></select></label>
+          </div>
+          <div class="row"><button class="primary" id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
+          <p class="muted" id="closest"></p>
+        </section>
       </div>
-      <div class="row"><button id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
-      <p class="muted" id="closest"></p>
-    </div>
-  </section>
 
-  <section>
-    <h2>Settings</h2>
-    <label>Hold time before it plays: <span class="num" id="holdV"></span><input type="range" id="hold" min="150" max="1200" step="50"></label>
-    <label>Pose match: <span id="strictV"></span><input type="range" id="strict" min="0.06" max="0.30" step="0.01"></label>
-    <label>Effect size: <span class="num" id="sizeV"></span><input type="range" id="size" min="0.5" max="1.6" step="0.1"></label>
-    <label class="toggle"><input type="checkbox" id="mirror"> Flip left and right (match a mirrored camera)</label>
-  </section>
+      <div class="pane" data-pane="reactions" role="tabpanel" hidden>
+        <section>
+          <h2>All reactions</h2>
+          <p class="muted">Tap one to see it on the preview. "Full" ones fill the screen; the rest play at your hand.</p>
+          <div id="tryAll"></div>
+        </section>
+      </div>
 
-  <section>
-    <h2>Sound effects</h2>
-    <label class="toggle"><input type="checkbox" id="sound"> Play sound effects</label>
-    <div id="sndBox" class="stack">
-      <label>Volume: <span class="num" id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
-      <label class="toggle" id="hearRow"><input type="checkbox" id="hearHere"> Also play sounds in this window</label>
-      <p class="muted" id="sndHelp">Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.</p>
-    </div>
-  </section>
+      <div class="pane" data-pane="settings" role="tabpanel" hidden>
+        <section>
+          <h2>Detection</h2>
+          <label>Hold time before it plays: <span class="num" id="holdV"></span><input type="range" id="hold" min="150" max="1200" step="50"></label>
+          <label>Pose match: <span id="strictV"></span><input type="range" id="strict" min="0.06" max="0.30" step="0.01"></label>
+          <label>Effect size: <span class="num" id="sizeV"></span><input type="range" id="size" min="0.5" max="1.6" step="0.1"></label>
+          <label class="toggle"><input type="checkbox" id="mirror"> Flip left and right (match a mirrored camera)</label>
+        </section>
+        <section>
+          <h2>Sound effects</h2>
+          <label class="toggle"><input type="checkbox" id="sound"> Play sound effects</label>
+          <div id="sndBox" class="stack">
+            <label>Volume: <span class="num" id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
+            <label class="toggle" id="hearRow"><input type="checkbox" id="hearHere"> Also play sounds in this window</label>
+            <p class="muted" id="sndHelp">Each gesture plays the sound that matches its reaction. Change it with the sound menu under each gesture.</p>
+          </div>
+        </section>
+      </div>
 
-  <section>
-    <details open id="setupHosted" hidden>
-      <summary>Add it to your stream</summary>
-      <ol>
-        <li>Copy your stream link below. Add it to your streaming app as a browser source or web overlay, and make it fill the whole frame. A READY sticker shows when it connects.</li>
-        <li>Bookmark this page. The end of its address is your private link code, so it always talks to the same stream link.</li>
-        <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep this window open, even behind other windows.</li>
-        <li>Make a peace sign. Balloons play on your stream.</li>
-      </ol>
-      <div class="row" style="margin-top:12px"><input type="text" id="streamUrl" readonly aria-label="Your stream link"><button class="small" id="copyStream">Copy stream link</button></div>
-      <p class="muted" style="margin-top:8px">Only the name of the effect and sound leaves this window, through free public message relays on your private channel. No video leaves your computer.</p>
-    </details>
-    <details open id="setupEcamm">
-      <summary>Set it up in Ecamm Live</summary>
-      <ol>
-        <li>Drag <b>reactions-ecamm.html</b> onto your Ecamm video. In its settings, turn on <b>Fill Entire Frame</b> and set Frame Rate to 30. A READY sticker shows when it connects.</li>
-        <li>Open your Live Reactions link in Chrome. It ends with your private link code after the # sign. Bookmark it.</li>
-        <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep the Chrome window open, even behind Ecamm.</li>
-        <li>Make a peace sign. Balloons play in Ecamm.</li>
-      </ol>
-      <p class="muted" style="margin-top:8px">Chrome sends only the effect name to Ecamm, through free public message relays on a private channel. No video leaves your Mac.</p>
-    </details>
-    <details>
-      <summary>Move my poses to another app</summary>
-      <p class="muted" style="margin-bottom:8px">Settings save in each app separately. Copy them here, then paste them in the other copy.</p>
-      <textarea id="io" aria-label="Settings text" spellcheck="false"></textarea>
-      <div class="row" style="margin-top:8px"><button class="small" id="copyBtn">Copy settings</button><button class="small" id="loadBtn">Load pasted settings</button></div>
-    </details>
-  </section>
+      <div class="pane" data-pane="setup" role="tabpanel" hidden>
+        <section id="setupHosted" hidden>
+          <h2>Add it to your stream</h2>
+          <ol>
+            <li>Copy your stream link below. Add it to your streaming app as a browser source or web overlay, and make it fill the whole frame. A READY sticker shows when it connects.</li>
+            <li>Bookmark this page. The end of its address is your private link code, so it always talks to the same stream link.</li>
+            <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep this window open, even behind other windows.</li>
+            <li>Make a peace sign. Balloons play on your stream.</li>
+          </ol>
+          <div class="row"><input type="text" id="streamUrl" readonly aria-label="Your stream link"><button class="small" id="copyStream">Copy stream link</button></div>
+          <p class="muted">Only the name of the reaction and sound leaves this window, through free public message relays on your private channel. No video leaves your computer.</p>
+        </section>
+        <section id="setupEcamm">
+          <h2>Set it up in Ecamm Live</h2>
+          <ol>
+            <li>Drag <b>reactions-ecamm.html</b> onto your Ecamm video. In its settings, turn on <b>Fill Entire Frame</b> and set Frame Rate to 30. A READY sticker shows when it connects.</li>
+            <li>Open your Live Reactions link in Chrome. It ends with your private link code after the # sign. Bookmark it.</li>
+            <li>Click <b>Start camera</b>, pick your webcam and allow it. Keep the Chrome window open, even behind Ecamm.</li>
+            <li>Make a peace sign. Balloons play in Ecamm.</li>
+          </ol>
+          <p class="muted">Chrome sends only the reaction name to Ecamm, through free public message relays on a private channel. No video leaves your Mac.</p>
+        </section>
+        <section>
+          <h2>Move my moves to another copy</h2>
+          <p class="muted">Settings save in each browser and page separately. Copy them here, then paste them in the other copy.</p>
+          <textarea id="io" aria-label="Settings text" spellcheck="false"></textarea>
+          <div class="row"><button class="small" id="copyBtn">Copy settings</button><button class="small" id="loadBtn">Load pasted settings</button></div>
+        </section>
+      </div>
+    </aside>
 
-  <div class="foot">
-    <button class="primary" id="camBtn">Start camera</button>
-    <button id="liveBtn">Go live</button>
-  </div>
-</aside>
+    <section class="stageCol">
+      <div class="card preview">
+        <div class="pvBar">
+          <label>Camera<select id="camSel"><option value="">Default camera</option></select></label>
+          <button class="primary" id="camBtn">Start camera</button>
+        </div>
+        <div id="cam"><video id="video" playsinline muted></video><canvas id="dots"></canvas><div class="empty" id="camEmpty">Start the camera to see your hands here.</div><div id="stageMsg" aria-live="assertive"></div></div>
+        <div class="pvFoot">
+          <div class="status" id="status" aria-live="polite"></div>
+          <div class="status" id="gestNow" aria-live="polite"></div>
+          <p id="stageInfo"></p>
+        </div>
+        <p class="muted" id="camHelp">Pick your real webcam. The Ecamm virtual camera also works, but it includes this overlay.</p>
+      </div>
+    </section>
+  </main>
+</div>
 
 <script type="module">
 {
@@ -315,23 +359,29 @@ function renderStatus(){
 }
 
 // ---------- lists ----------
+function orderedGestures(){
+  const o = Array.isArray(S.gOrder) ? S.gOrder : [];
+  return [...GESTURES].sort((a, b) => { const ia = o.indexOf(a[0]), ib = o.indexOf(b[0]); return (ia<0 ? 99+GESTURES.indexOf(a) : ia) - (ib<0 ? 99+GESTURES.indexOf(b) : ib); });
+}
+const gripIcon = '<svg width="16" height="20" viewBox="0 0 16 20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="11" cy="4" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="11" cy="16" r="2"/></svg>';
+const grip = name => `<button class="grip" data-grip="1" aria-label="Move ${esc(name)}. Use the up and down arrow keys.">${gripIcon}</button>`;
 function renderGestures(){
-  const shown = GESTURES.filter(g => !S.off.includes(g[0]));
+  const shown = orderedGestures().filter(g => !S.off.includes(g[0]));
   $('gestBack').hidden = !S.off.length;
   $('gestBack').textContent = `Bring back removed gestures (${S.off.length})`;
-  $('gestList').innerHTML = (shown.length ? '' : '<li style="grid-template-columns:1fr"><span class="muted">All built-in gestures are removed. Your own poses still work.</span></li>') + shown.map(([id,name]) => `<li class="custom" data-g="${id}"><span class="nm">${name}</span>
+  $('gestList').innerHTML = (shown.length ? '' : '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">All built-in gestures are removed. Your own poses still work.</span></li>') + shown.map(([id,name]) => `<li data-g="${id}">${grip(name)}<span class="nm">${name}</span>
     <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button>
     <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
     <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
 }
 function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li class="custom" data-c="${c.id}"><span class="nm">${esc(c.name)}<small>${c.m ? `${c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} samples`}</small></span>
+  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${c.m ? `${c.two ? 'Two-hand movement' : 'Movement'}, ${c.dur/1000} s` : `${c.two ? 'Two hands, ' : ''}${c.samples.length} sample${c.samples.length===1?'':'s'}`}</small></span>
     <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
     <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
     <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
     <select aria-label="Sound for ${esc(c.name)}" data-csmap="${c.id}">${sndOptions(c.snd||'auto')}</select></span></li>`).join('')
-    : '<li style="grid-template-columns:1fr"><span class="muted">Record your first pose below.</span></li>';
+    : '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">Nothing here yet. Record your first pose or movement below.</span></li>';
 }
 const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>';
 const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -375,26 +425,50 @@ document.addEventListener('click', e => {
   if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
 });
 
-// ---------- live mode ----------
-function setLive(on){
-  S.live = on; save();
-  setBig(!on && bigWanted());
-  document.body.classList.toggle('live', on);
-  document.body.classList.toggle('preview-bg', DARK && !on);
-  if (!on) setTimeout(()=>$('liveBtn').focus(), 50);
+// ---------- reordering (drag the handle, or focus it and use the arrow keys) ----------
+function commitOrder(list){
+  if (list.id==='gestList') {
+    const ids = [...list.children].map(li => li.dataset.g).filter(Boolean);
+    S.gOrder = [...ids, ...orderedGestures().map(g => g[0]).filter(id => !ids.includes(id))];
+  } else {
+    const ids = [...list.children].map(li => li.dataset.c).filter(Boolean);
+    S.custom.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  }
+  save();
 }
-$('liveBtn').onclick = () => setLive(true);
-addEventListener('dblclick', () => { if (S.live) setLive(false); });
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g) return;
+  const li = g.closest('li'); drag = { li, list: li.parentElement, id: e.pointerId };
+  li.classList.add('dragging'); g.setPointerCapture(e.pointerId); e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId!==drag.id) return;
+  const sibs = [...drag.list.children].filter(x => x!==drag.li);
+  const after = sibs.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height/2; });
+  if (after) drag.list.insertBefore(drag.li, after); else drag.list.appendChild(drag.li);
+});
+const endDrag = e => { if (!drag || e.pointerId!==drag.id) return; drag.li.classList.remove('dragging'); commitOrder(drag.list); drag = null; };
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+document.addEventListener('keydown', e => {
+  const g = e.target.closest?.('[data-grip]'); if (!g || (e.key!=='ArrowUp' && e.key!=='ArrowDown')) return;
+  e.preventDefault(); e.stopPropagation();
+  const li = g.closest('li'), list = li.parentElement;
+  if (e.key==='ArrowUp' && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+  if (e.key==='ArrowDown' && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+  commitOrder(list); g.focus();
+}, true);
+
+
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
-  if (e.key==='h' || e.key==='H') setLive(!S.live);
-  const vis = GESTURES.filter(g => !S.off.includes(g[0]));
+  const vis = orderedGestures().filter(g => !S.off.includes(g[0]));
   const n = +e.key; if (n>=1 && n<=vis.length) { const id = vis[n-1][0]; fire(S.map[id], null, S.snd[id]); }
 });
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({map:S.map, snd:S.snd, off:S.off, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -688,7 +762,7 @@ function loop(){
     }
   }
   for (const k in since) if (!seen.has(k)) delete since[k];
-  if (!S.live) { $('closest').textContent = closestTxt; if (bigOn) $('stageInfo').textContent = closestTxt; }
+  if (!S.live) { $('closest').textContent = closestTxt; $('stageInfo').textContent = closestTxt; }
 }
 
 // ---------- recording custom poses ----------
@@ -705,17 +779,30 @@ function recHelp(){
 document.addEventListener('change', e => { if (e.target.name==='recKind') recHelp(); });
 
 // Big preview: the camera moves next to the panel, so you can watch the dots while you record.
-let bigOn = false;
-const bigWanted = () => S.big !== false && innerWidth > 900 && !S.live;
-function setBig(on, keep){
-  if (keep) { S.big = on; save(); }
-  bigOn = on;
-  $('stage').hidden = !on; document.body.classList.toggle('staged', on);
-  (on ? $('stageSlot') : $('camHome')).appendChild($('cam'));
-  $('bigBtn').textContent = on ? 'Small preview' : 'Big preview';
-  $('stageInfo').textContent = '';
+function setBig(){}
+const bigWanted = () => false;
+
+// Tabs
+function showTab(t){
+  if (!document.querySelector(`[data-pane="${t}"]`)) t = 'gestures';
+  S.tab = t; save();
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===t ? 'true' : 'false'));
+  document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
 }
-$('bigBtn').onclick = () => setBig(!bigOn, true);
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
+  const tabs = [...document.querySelectorAll('[data-tab]')], i = tabs.findIndex(b => b.dataset.tab===S.tab);
+  const n = tabs[(i + (e.key==='ArrowRight' ? 1 : tabs.length-1)) % tabs.length]; showTab(n.dataset.tab); n.focus();
+});
+
+// Light and dark, like Everybody Play: follows the computer until you pick one.
+const THEME_KEY = 'live-reactions.theme';
+function theme(){ return localStorage.getItem(THEME_KEY) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
+function applyTheme(){ const t = theme(); document.documentElement.dataset.theme = t; $('themeBtn').textContent = t==='light' ? 'Dark' : 'Light'; $('themeBtn').setAttribute('aria-label', t==='light' ? 'Switch to dark mode' : 'Switch to light mode'); }
+$('themeBtn').onclick = () => { try { localStorage.setItem(THEME_KEY, theme()==='light' ? 'dark' : 'light'); } catch {} applyTheme(); };
+applyTheme();
+
 const stageMsg = (html) => { $('stageMsg').innerHTML = html; };
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 
@@ -723,7 +810,6 @@ $('recBtn').onclick = async () => {
   if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
   const mv = recKind()==='move', dur = mv ? (+$('recDur').value || 2)*1000 : 1000;
   const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
-  setBig(true);
   $('recBtn').disabled = true;
   recording = { phase:'wait', frames:[] };
   for (const n of [3,2,1]) { $('recMsg').innerHTML = `<span class="big num">${n}</span>`; stageMsg(`<span class="n num">${n}</span>`); await wait(1000); }
@@ -765,7 +851,6 @@ $('recBtn').onclick = async () => {
     }
     trail = []; trail2 = [];
     $('recBtn').disabled = false;
-    setTimeout(() => setBig(bigWanted()), 1600);
     return;
   }
   const frames = recording.frames; recording = null;
@@ -784,14 +869,24 @@ $('recBtn').onclick = async () => {
     play('stars');
   }
   $('recBtn').disabled = false;
-  setTimeout(() => setBig(bigWanted()), 1600);
 };
 
 // ---------- effects ----------
 const cv = $('fx'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, parts = [], stickers = [], animating = false;
-function resize(){ DPR = Math.min(2, devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
-addEventListener('resize', resize); resize();
+function resize(){
+  DPR = Math.min(2, devicePixelRatio||1);
+  if (document.body.classList.contains('app')) {
+    const r = $('cam').getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    Object.assign(cv.style, { left:r.left+'px', top:r.top+'px', width:W+'px', height:H+'px', inset:'auto' });
+    cv.style.left = r.left+'px'; cv.style.top = r.top+'px';
+  } else { W = innerWidth; H = innerHeight; }
+  cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize); addEventListener('scroll', resize, true);
+if (window.ResizeObserver) new ResizeObserver(resize).observe($('cam'));
+resize();
 const R = (a,b) => a + Math.random()*(b-a);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 
@@ -1115,11 +1210,10 @@ function tick(now){
 }
 
 // ---------- boot ----------
-const DARK = location.protocol === 'https:' || (LOCAL && !OVERLAY);
-if (LOCAL && !OVERLAY) { S.live = false; $('liveBtn').hidden = true; }
-document.body.classList.toggle('preview-bg', DARK && !S.live);
+S.live = false;
+if (!OVERLAY) document.body.classList.add('app');
 renderGestures(); renderCustom(); renderTryAll(); syncControls(); renderStatus(); recHelp();
-if (!OVERLAY && bigWanted()) setBig(true);
+showTab(S.tab || 'gestures'); resize();
 $('hearRow').hidden = !LOCAL;
 if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its effect. Change it with the sound menu under each gesture.`;
 if (HOSTED) {
@@ -1134,11 +1228,9 @@ if (HOSTED) {
 } else $('setupHosted').remove();
 if (OVERLAY) {
   // Ecamm side: no panel, no camera. Play what Chrome sends.
-  $('panel').remove(); $('hint').remove();
-  document.body.classList.remove('preview-bg');
+  $('app').remove(); document.body.classList.remove('app'); resize();
   relayConnect(d => { if (EFFECTS[d.effect]) { play(d.effect, d.pos && isFinite(d.pos.x) && isFinite(d.pos.y) ? d.pos : null); if (SND[d.snd]) sfx(d.snd, d.vol); } }, () => play('ready'));
 } else {
-  if (S.live) setLive(true);
   if (S.camOn) startCam();
   if (LOCAL) relayConnect(d => { if (pending[d.id]) { clearTimeout(pending[d.id]); delete pending[d.id]; sendState = 'ok'; renderStatus(); } });
 }
