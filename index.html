@@ -304,6 +304,10 @@ button.icon{padding:0;font-size:24px;line-height:1}
           <h2>Detection</h2>
           <label>Hold time before it plays: <span class="num" id="holdV"></span><input type="range" id="hold" min="150" max="1200" step="50"></label>
           <label>Pose match: <span id="strictV"></span><input type="range" id="strict" min="0.06" max="0.30" step="0.01"></label>
+          <label>Hand tracking: <select id="track"><option value="relaxed">Relaxed: catches small finger moves, more mistakes</option><option value="normal">Normal</option><option value="strict">Strict: only clear hands</option></select></label>
+          <p class="muted">If it reacts to your clothes or skin, pick Strict. If it misses small finger moves, pick Relaxed. Gray dots on the preview are things it decided are not your hands.</p>
+          <label class="toggle"><input type="checkbox" id="clapMic"> Use my mic to hear claps (more exact)</label>
+          <p class="muted" id="micMsg" aria-live="polite"></p>
           <label>Effect size: <span class="num" id="sizeV"></span><input type="range" id="size" min="0.5" max="1.6" step="0.1"></label>
           <label class="toggle"><input type="checkbox" id="mirror"> Flip left and right (match a mirrored camera)</label>
         </section>
@@ -434,7 +438,9 @@ const GESTURES = [
   ['ILoveYou','I love you sign','hearts'], ['Pointing_Up','Point up','fireworks'], ['Thumb_Down','Thumbs down','rain'],
   ['Closed_Fist','Fist','none'],
   // Two hands: these play only when both hands show the same sign, and then the one-hand sign does not play.
-  ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','fireworks'], ['Two_Victory','Two peace signs','sparkles']
+  ['Two_Open_Palm','Both hands open','cannons'], ['Two_Thumb_Up','Two thumbs up','fireworks'], ['Two_Victory','Two peace signs','sparkles'],
+  // Clap: two claps in a row (hands come together fast). Found from hand distance, and from the mic when that is on.
+  ['Clap','Clap twice','confetti']
 ];
 
 // Face expressions, read from the face tracker's expression scores (0 to 1). Off until "Watch my face" is on.
@@ -506,6 +512,8 @@ S.map = Object.assign(defaults().map, S.map || {});
 { const d = defaults().map; for (const k in S.map) if (!EFFECTS[S.map[k]]) S.map[k] = d[k] || 'stars';
   if (Array.isArray(S.custom)) for (const c of S.custom) if (!EFFECTS[c.effect]) c.effect = 'stars'; }
 if (!Array.isArray(S.off)) S.off = [];
+if (!S.clapInit) { S.clapInit = 1; if (!S.snd.Clap) S.snd.Clap = 'applause'; }
+if (!['relaxed','normal','strict'].includes(S.track)) S.track = 'normal';
 if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {};
 if (!Array.isArray(S.star)) S.star = [];
 if (!Array.isArray(S.sstar)) S.sstar = [];
@@ -595,6 +603,7 @@ function syncControls(){
   $('strict').value = S.strict; $('strictV').textContent = S.strict<0.11?'strict':S.strict>0.19?'loose':'normal';
   $('size').value = S.size; $('sizeV').textContent = Math.round(S.size*100)+'%';
   $('mirror').checked = S.mirror;
+  $('track').value = S.track; $('clapMic').checked = !!S.clapMic;
   $('face').checked = !!S.face;
   $('sound').checked = S.sound; $('hearHere').checked = S.hearHere;
   $('vol').value = S.vol; $('volV').textContent = Math.round(S.vol*100)+'%';
@@ -616,6 +625,8 @@ document.addEventListener('change', e => {
   if (t.id==='face') { S.face = t.checked; save(); renderGestures(); if (S.face && camState==='on') loadFace(); }
   if (t.id==='camSel') { S.deviceId = t.value; save(); if (camState==='on') startCam(); }
   if (t.id==='mirror') { S[t.id] = t.checked; save(); syncControls(); }
+  if (t.id==='track') { S.track = t.value; save(); syncControls(); try { recognizer?.setOptions?.(trackOpts()); } catch {} }
+  if (t.id==='clapMic') { S.clapMic = t.checked; save(); if (S.clapMic && camState==='on') startMic(); else if (!S.clapMic) { stopMic(); $('micMsg').textContent = ''; } }
 });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -689,7 +700,7 @@ addEventListener('keydown', e => {
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, star:S.star, sstar:S.sstar, shows:S.shows, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, star:S.star, sstar:S.sstar, shows:S.shows, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, track:S.track, clapMic:S.clapMic, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -745,12 +756,16 @@ function loadFace(){
   })();
 }
 // Safari runs the hand model on the graphics chip badly (it loads, then every frame fails), so Safari uses the processor.
+// Tracking strength: how sure the hand model must be, how many frames a new hand must last, and the smallest hand size.
+const TRACK = { relaxed:{ c:0.4, age:2, hs:0, min:0.025, face:0 }, normal:{ c:0.6, age:3, hs:0.6, min:0.04, face:0.25 }, strict:{ c:0.75, age:5, hs:0.8, min:0.055, face:0.32 } };
+const TR = () => TRACK[S.track] || TRACK.normal;
+const trackOpts = () => ({ minHandDetectionConfidence:TR().c, minHandPresenceConfidence:TR().c, minTrackingConfidence:TR().c });
 const SAFARI = /^((?!chrome|chromium|crios|edg|android).)*safari/i.test(navigator.userAgent);
 let useCpu = SAFARI, recErrs = 0;
 async function loadModel(){
   if (recognizer) return recognizer;
   const { mod:{ GestureRecognizer }, files } = await vision();
-  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate: useCpu ? 'CPU' : 'GPU' }, runningMode:'VIDEO', numHands:2, minHandDetectionConfidence:0.4, minHandPresenceConfidence:0.4, minTrackingConfidence:0.4 };
+  const opts = { baseOptions:{ modelAssetPath:MODEL, delegate: useCpu ? 'CPU' : 'GPU' }, runningMode:'VIDEO', numHands:2, ...trackOpts() };
   try { recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   catch { opts.baseOptions.delegate = 'CPU'; recognizer = await GestureRecognizer.createFromOptions(files, opts); }
   return recognizer;
@@ -796,6 +811,7 @@ async function startCam(){
     listCams();
     await loadModel();
     if (needFace()) loadFace();
+    startMic();
     camState = 'on'; S.camOn = true; save();
     $('camBtn').textContent = 'Stop camera';
     if (!running) { running = true; startTicker(); }
@@ -812,7 +828,7 @@ async function startCam(){
   $('camBtn').disabled = false; renderStatus();
 }
 function stopCam(){
-  stream?.getTracks().forEach(t=>t.stop()); stream = null; running = false;
+  stream?.getTracks().forEach(t=>t.stop()); stream = null; running = false; stopMic();
   ticker?.terminate(); ticker = null;
   camState = 'off'; S.camOn = false; save(); lastGesture = '';
   $('camEmpty').hidden = false; $('camEmpty').textContent = 'Start the camera to see your hands here.';
@@ -977,6 +993,91 @@ function bestTwo(fa, fb){
   return best;
 }
 let lastStamp = 0;
+// Hands: drop ones the model isn't sure of, tiny ones, ones much smaller than your face, and new ones until they last a few frames.
+let prevHands = [], prevHandT = 0;
+const P5 = [0,5,9,13,17];
+function sortHands(res, now){
+  const asp = (video.videoWidth / video.videoHeight) || 16/9, tr = TR();
+  const hs = res.handedness || res.handednesses || [];
+  let faceH = 0;
+  if (tr.face && lastFace && now - lastFace.t < 600) { const a = lastFace.lm[10], b = lastFace.lm[152]; if (a && b) faceH = Math.hypot((a.x-b.x)*asp, a.y-b.y); }
+  if (now - prevHandT > 300) prevHands = [];
+  const all = (res.landmarks||[]).map((lm, i) => {
+    const c = lm[9];
+    const s = Math.hypot((lm[9].x-lm[0].x)*asp, lm[9].y-lm[0].y) || 0.1;
+    const cx = P5.reduce((t, k) => t + lm[k].x, 0)/5*asp, cy = P5.reduce((t, k) => t + lm[k].y, 0)/5;
+    const pw = Math.hypot((lm[5].x-lm[17].x)*asp, lm[5].y-lm[17].y, (lm[5].z-lm[17].z)*asp);
+    const near = prevHands.reduce((b, p) => { const d = Math.hypot(p.cx-cx, p.cy-cy); return d < Math.max(0.25, s*3) && (!b || d < b.d) ? { p, d } : b; }, null);
+    const age = near ? near.p.age + 1 : 1;
+    const score = hs[i]?.[0]?.score ?? 1;
+    const s3 = Math.hypot((lm[9].x-lm[0].x)*asp, lm[9].y-lm[0].y, ((lm[9].z||0)-(lm[0].z||0))*asp) || 0.1;
+    const sane = pw/s3 > 0.25 && pw/s3 < 2.5;
+    const ok = sane && score >= tr.hs && s >= tr.min && (!faceH || s >= faceH*tr.face);
+    return { lm, f: features(lm), pos: { x: S.mirror ? 1-c.x : c.x, y: c.y }, x: lm[0].x, s, cx, cy, age, ok, g: res.gestures?.[i]?.[0] };
+  });
+  prevHands = all.map(h => ({ cx:h.cx, cy:h.cy, age:h.age })); prevHandT = now;
+  if (!S.live) for (const h of all) {
+    const good = h.ok && h.age >= tr.age;
+    dctx.fillStyle = good ? '#22E4F2' : 'rgba(168,168,176,.55)';
+    for (const p of h.lm) { dctx.beginPath(); dctx.arc(p.x*dots.width, p.y*dots.height, good ? 5 : 3, 0, 7); dctx.fill(); }
+  }
+  const hands = all.filter(h => h.ok && h.age >= tr.age).sort((a, b) => a.x - b.x);
+  hands.all = all.filter(h => h.ok).sort((a, b) => a.x - b.x);
+  hands.ignored = all.some(h => !h.ok);
+  return hands;
+}
+
+// Clapping: hands rush together (or merge into one), then apart. Two claps in a row play Clap.
+// With the mic on, the clap sound sets the moment and the hands only have to be close.
+const clap = { h: [], armed: true, contact: 0, claps: [], lastTwo: 0, mid: null };
+function clapHit(t, now, seen){
+  clap.claps = clap.claps.filter(x => t - x < 1300); clap.claps.push(t);
+  if (clap.claps.length >= 2 && !S.off.includes('Clap') && S.map.Clap !== 'none') { clap.claps = []; consider('Clap', 'Clap twice', S.map.Clap, clap.mid || { x:0.5, y:0.5 }, now, seen, S.snd.Clap, true); }
+}
+function clapStep(all, now, seen){
+  const recent = ms => clap.h.filter(e => e.t > now - ms);
+  if (all.length >= 2) {
+    const [a, b] = all, d = Math.hypot(a.cx-b.cx, a.cy-b.cy) / ((a.s+b.s)/2);
+    clap.h.push({ t:now, d }); clap.lastTwo = now;
+    clap.mid = { x:(a.pos.x+b.pos.x)/2, y:(a.pos.y+b.pos.y)/2 };
+    if (d > 1.9) clap.armed = true;
+    if (clap.armed && d < 1.35 && Math.max(...recent(700).map(e => e.d)) > 2.3) { clap.armed = false; clap.contact = now; if (!micOn()) clapHit(now, now, seen); }
+  } else if (clap.armed && now - clap.lastTwo < 250 && clap.h.length >= 2) {
+    const l = clap.h[clap.h.length-1], p = clap.h[clap.h.length-2];
+    if (l.d < 2.2 && l.d < p.d && Math.max(...recent(800).map(e => e.d)) > 2.3) { clap.armed = false; clap.contact = now; if (!micOn()) clapHit(now, now, seen); }
+  }
+  while (clap.h.length && clap.h[0].t < now - 1500) clap.h.shift();
+  if (micOn()) for (const t of micSpikes(now)) {
+    const close = clap.h.some(e => Math.abs(e.t - t) < 350 && e.d < 2.4) || Math.abs(clap.contact - t) < 350;
+    if (close) { clap.contact = Math.max(clap.contact, t); clapHit(t, now, seen); }
+  }
+}
+
+// Mic for claps: a sharp jump in loudness. Only listened to, never recorded or sent anywhere.
+let mic = null;
+const micOn = () => !!(S.clapMic && mic);
+async function startMic(){
+  if (mic || !S.clapMic) return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+    const ac = new AudioContext(); await ac.resume().catch(() => {});
+    const an = ac.createAnalyser(); an.fftSize = 2048; ac.createMediaStreamSource(st).connect(an);
+    mic = { st, ac, an, buf: new Float32Array(2048), bg: 0.02, last: 0, out: [] };
+    if (!mic.timer) mic.timer = setInterval(micPoll, 20);
+    $('micMsg').textContent = '';
+  } catch { mic = null; $('micMsg').textContent = 'The mic is blocked, so claps use the camera only.'; }
+}
+function stopMic(){ if (!mic) return; clearInterval(mic.timer); mic.st.getTracks().forEach(t => t.stop()); mic.ac.close().catch(() => {}); mic = null; }
+function micPoll(){
+  if (!mic) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let pk = 0; for (const v of mic.buf) { const a = v < 0 ? -v : v; if (a > pk) pk = a; }
+  const now = performance.now();
+  if (pk > 0.18 && pk > mic.bg*5 && now - mic.last > 150) { mic.last = now; mic.out.push(now); }
+  else mic.bg = mic.bg*0.97 + pk*0.03;
+}
+function micSpikes(now){ if (!mic) return []; const o = mic.out.filter(t => t > now - 1000); mic.out = []; return o; }
+
 function loop(){
   if (!recognizer || video.readyState < 2 || !video.videoWidth) return;
   // Safari doesn't always move currentTime on a live camera, so only skip a repeat frame when the time really moved before.
@@ -995,13 +1096,8 @@ function loop(){
   if (dots.width !== video.videoWidth) { dots.width = video.videoWidth; dots.height = video.videoHeight; }
   dctx.clearRect(0,0,dots.width,dots.height);
   let closestTxt = '';
-  const hands = (res.landmarks||[]).map((lm, i) => {
-    // draw dots in setup view
-    if (!S.live) { dctx.fillStyle = '#22E4F2'; for (const p of lm) { dctx.beginPath(); dctx.arc(p.x*dots.width, p.y*dots.height, 5, 0, 7); dctx.fill(); } }
-    const c = lm[9];
-    const asp = (video.videoWidth / video.videoHeight) || 16/9;
-    return { f: features(lm), pos: { x: S.mirror ? 1-c.x : c.x, y: c.y }, x: lm[0].x, s: Math.hypot((lm[9].x-lm[0].x)*asp, lm[9].y-lm[0].y) || 0.1, g: res.gestures?.[i]?.[0] };
-  }).sort((a, b) => a.x - b.x);
+  const hands = sortHands(res, now);
+  clapStep(hands.all, now, seen);
   if (recording && recording.phase==='rec' && hands.length) recording.frames.push(hands.slice(0, 2).map(h => h.f));
   // follow one hand for movements: the one nearest the last spot
   if (hands.length) {
@@ -1056,6 +1152,8 @@ function loop(){
   } else if (S.face) for (const [id] of FACES) if (since[id]) seen.add(id);
   const okG = g => g && g.categoryName !== 'None' && g.score > 0.6;
   if (S.custom.some(c => c.m) && moving(now)) hands.length = 0;
+  // While clapping, hands flash open palms: don't let those play still poses.
+  { const r = clap.h.filter(e => e.t > now - 400).map(e => e.d); if (now - clap.contact < 900 || (r.length > 2 && Math.max(...r) - Math.min(...r) > 1)) hands.length = 0; }
   if (hands.length >= 2) {
     const [a, b] = hands, mid = { x:(a.pos.x+b.pos.x)/2, y:(a.pos.y+b.pos.y)/2 };
     const bt = bestTwo(a.f, b.f);
@@ -1076,6 +1174,7 @@ function loop(){
     }
   }
   for (const k in since) if (!seen.has(k)) delete since[k];
+  if (!closestTxt && hands.ignored) closestTxt = 'Ignored something that looked like a hand (clothes or skin?)';
   if (faceMiss) { closestTxt = `${faceMiss}: hands match, face does not`; faceMiss = ''; }
   if (!S.live) { $('closest').textContent = closestTxt; $('stageInfo').textContent = closestTxt; }
 }
