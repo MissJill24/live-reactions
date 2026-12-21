@@ -1155,7 +1155,7 @@ function loadFace(){
 }
 // Safari runs the hand model on the graphics chip badly (it loads, then every frame fails), so Safari uses the processor.
 // Tracking strength: how sure the hand model must be, how many frames a new hand must last, and the smallest hand size.
-const TRACK = { relaxed:{ c:0.4, age:2, hs:0, min:0.025, face:0 }, normal:{ c:0.6, age:3, hs:0.6, min:0.04, face:0.25 }, strict:{ c:0.75, age:5, hs:0.8, min:0.055, face:0.32 } };
+const TRACK = { relaxed:{ c:0.35, age:2, hs:0, min:0.025, face:0 }, normal:{ c:0.4, age:3, hs:0.5, min:0.035, face:0.2 }, strict:{ c:0.55, age:4, hs:0.7, min:0.05, face:0.28 } };
 const TR = () => TRACK[S.track] || TRACK.normal;
 const trackOpts = () => ({ minHandDetectionConfidence:TR().c, minHandPresenceConfidence:TR().c, minTrackingConfidence:TR().c });
 const SAFARI = /^((?!chrome|chromium|crios|edg|android).)*safari/i.test(navigator.userAgent);
