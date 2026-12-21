@@ -47,7 +47,7 @@ body.app #fx{border-radius:12px}
 .tabs button[aria-selected="true"]{background:var(--cyan);color:var(--on)}
 
 /* main layout: settings on the left, the big live preview on the right */
-.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:20px;padding:4px 20px 20px}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(520px,1.35fr) minmax(340px,1fr);gap:20px;padding:4px 20px 20px}
 #app{display:flex;flex-direction:column;height:100vh}
 .card{background:var(--surface);border-radius:16px;padding:20px}
 .side{overflow:auto;display:flex;flex-direction:column;gap:20px}
@@ -184,6 +184,94 @@ button.icon{padding:0;font-size:24px;line-height:1}
 .seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 #recMsg{font-weight:700}
 
+/* reactions list and the three-step editor */
+.rxHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rxHead h2{font-size:18px;margin-right:auto}
+.rxList{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.rx{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;background:var(--raised);border-radius:999px;padding:6px 8px 6px 6px;border:2px solid transparent}
+.rx.hit{border-color:var(--pink);animation:wig .6s}
+.rx.off{opacity:.6}
+.rxMain{all:unset;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1.1fr) 22px 76px minmax(0,1fr) 22px minmax(0,.9fr);gap:10px;align-items:center;border-radius:999px;padding:2px}
+.rxMain:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.rxT{display:flex;flex-direction:column;gap:3px;min-width:0;align-items:flex-start}
+.rxT b{font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.rxT small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.arr{color:var(--muted)}
+.tIco{width:56px;height:56px;border-radius:16px;background:var(--surface);display:grid;place-items:center;color:var(--cyanT);flex:none}
+.tIco.face{color:var(--pinkT)}
+svg .pf{fill:var(--surface)}
+.thumb{display:block;width:76px;height:44px;border-radius:10px;background:#161616;object-fit:cover;border:2px solid var(--line)}
+.wtag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;color:#0A0A0A;letter-spacing:.03em;white-space:nowrap}
+.wtag.full{background:#9B6BFF}.wtag.hand{background:#22E4F2}.wtag.none{background:var(--line)}
+.dotsI{font-size:20px;font-weight:800;line-height:1;letter-spacing:1px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.steps button{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 16px 4px 6px;background:var(--raised);border:2px solid var(--raised);text-align:left}
+.steps button[aria-current="step"]{border:3px solid var(--cyan)}
+.steps .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font:500 15px var(--nums);flex:none}
+.steps .done .n{background:var(--lime);border-color:var(--lime);color:#0A0A0A}
+.steps [aria-current="step"] .n{background:var(--cyan);border-color:var(--cyan);color:#0A0A0A}
+.steps span.l{display:flex;flex-direction:column;line-height:1.2}
+.steps small{font-weight:400;color:var(--muted);font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum{margin:0;font-size:15px;color:var(--muted)}
+.sum b{color:var(--ink)}
+.edFoot{display:flex;gap:10px;align-items:center;position:sticky;bottom:-20px;background:var(--surface);margin:0 -20px -20px;padding:12px 20px 20px;border-top:2px solid var(--raised);z-index:3}
+.edFoot .primary{margin-left:auto}
+.chips button[aria-pressed="true"]{background:var(--cyan);color:var(--on);border-color:var(--edge)}
+.chips button.full[aria-pressed="true"]{background:var(--violet)}
+.chips small{font:500 12px var(--nums);opacity:.8;margin-left:4px}
+.tGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.tTile{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border-radius:16px;background:var(--raised);border:2px solid var(--raised);text-align:center}
+.tTile:hover{border-color:var(--line)}
+.tTile:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tTile[aria-pressed="true"]{border:3px solid var(--cyan)}
+.tTile b{font-size:14px;line-height:1.2}
+.tTile small{font-size:12px;color:var(--muted)}
+.tTile.add{border:2px dashed var(--line);background:transparent;justify-content:center}
+.tTile .plus{width:48px;height:48px;border-radius:50%;background:var(--pink);color:#0A0A0A;display:grid;place-items:center;font:800 26px var(--display)}
+.ck{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--cyan);color:#0A0A0A;display:grid;place-items:center}
+.badge{position:absolute;top:6px;left:6px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line);color:#fff}
+.badge.new{background:var(--lime);color:#0A0A0A;left:auto;right:6px}
+.fxGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fxTile{position:relative;border-radius:14px;background:var(--raised);border:2px solid var(--raised)}
+.fxTile[data-on="1"]{border:3px solid var(--cyan)}
+.fxTile:hover{border-color:var(--line)}
+.fxTile>button.pickB{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:6px;width:100%;box-sizing:border-box;border-radius:12px}
+.fxTile>button.pickB:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.fxTile .thumb{width:100%;height:auto;aspect-ratio:16/9;border:0}
+.fxTile b{font-size:14px;line-height:1.2;padding:0 4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fxTile .menuB{position:absolute;right:8px;bottom:6px;min-height:32px;width:36px;padding:0;border:0;background:transparent;color:var(--muted)}
+.fxTile .menuB:hover{color:var(--ink)}
+.fxTile .fav{position:absolute;top:10px;left:10px;color:#FFE14D}
+.fxTile .ck{top:10px;right:10px}
+.fxTile .badge.new{top:10px;right:10px}
+.pickBar{display:flex;flex-direction:column;gap:10px;background:var(--raised);border-radius:16px;padding:12px 14px}
+.pickBar .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pickBar .row1 b{font:800 15px var(--display);text-transform:uppercase}
+.sw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sw button{width:34px;min-height:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw button[aria-pressed="true"]{border:3px solid var(--cyan);box-shadow:0 0 0 2px var(--surface) inset}
+.sw .none{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--line) 5px 7px)}
+.pop{position:absolute;z-index:50;min-width:230px;max-width:320px;background:var(--raised);border:2px solid var(--cyan);border-radius:16px;box-shadow:4px 4px 0 0 var(--pink);padding:6px;display:flex;flex-direction:column;gap:2px}
+.pop button{border:0;text-align:left;min-height:40px;font-size:15px;border-radius:10px;padding:0 12px;display:flex;align-items:center;gap:8px}
+.pop button:hover,.pop button:focus-visible{background:var(--surface)}
+.pop .popH{margin:6px 12px 2px;font-size:12px;font-weight:700;color:var(--muted)}
+.pop .ckm{width:18px;color:var(--cyanT);font-weight:800}
+.sList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sList li.sg{grid-column:1/-1}
+.sList li{grid-template-columns:44px minmax(0,1fr) auto auto auto!important;border-radius:999px}
+.sList .menuB{width:36px;padding:0;border:0;min-height:40px;color:var(--muted)}
+.setNav{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-20px;z-index:2;background:var(--surface);margin:-20px -20px 0;padding:16px 20px 12px;border-bottom:2px solid var(--raised)}
+.setNav button{font-size:14px;min-height:38px;padding:0 14px}
+.colRow{display:flex;flex-direction:row;align-items:center;gap:12px;color:var(--ink);font-size:15px;font-weight:700}
+.colRow input[type=color]{width:46px;height:46px;border:2px solid var(--line);border-radius:50%;padding:0;background:none;cursor:pointer}
+.colRow input[type=color]::-webkit-color-swatch-wrapper{padding:0}.colRow input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.colRow code{font:500 14px var(--nums);color:var(--muted)}
+.pvRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pvRow figure{margin:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.pvRow .thumb{width:100%;height:auto;aspect-ratio:16/9;border:0}
+#recBox{border:2px solid var(--pink)}
+@media (max-width:1180px){.rxMain{grid-template-columns:56px minmax(0,1fr) 76px minmax(0,1fr)}.rxMain .arr,.rxMain .sndT{display:none}}
+
 @media (max-width:900px){
   body.app{overflow:auto}
   #app{height:auto}
@@ -202,13 +290,9 @@ button.icon{padding:0;font-size:24px;line-height:1}
   <header class="top">
     <div class="brand"><span class="np-wordmark" role="img" aria-label="Miss Jill">m<span class="np-d d1">&#305;</span>ss <b><span class="np-d d2">&#567;</span><span class="np-d d3">&#305;</span>ll</b></span><span class="prod">Live reactions</span></div>
     <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="reactions" aria-selected="true">Reactions</button>
       <button role="tab" data-tab="shows" aria-selected="false">Shows</button>
-      <button role="tab" data-tab="gestures" aria-selected="true">Gestures</button>
-      <button role="tab" data-tab="moves" aria-selected="false">My moves</button>
-      <button role="tab" data-tab="reactions" aria-selected="false">Reactions</button>
-      <button role="tab" data-tab="sounds" aria-selected="false">Sounds</button>
       <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
-      <button role="tab" data-tab="setup" aria-selected="false">Set up</button>
     </nav>
     <button class="small" id="pauseBtn" aria-pressed="false" title="Pause or resume reactions (P key)">Pause</button>
     <button class="small" id="themeBtn"></button>
@@ -229,79 +313,89 @@ button.icon{padding:0;font-size:24px;line-height:1}
           <div class="row"><button class="small" id="shNew">+ New show</button></div>
         </section>
         <section id="shEd" hidden></section>
-        <p class="muted">Move between parts with Stream Deck or the keyboard. See <button class="link" data-gotab="setup">Set up</button>.</p>
+        <p class="muted">Move between parts with Stream Deck or the keyboard. See <button class="link" data-goset="secDeck">Settings</button>.</p>
       </div>
 
-      <div class="pane" data-pane="gestures" role="tabpanel">
-        <section>
-          <h2>Gestures</h2>
-          <p class="muted">Drag the handle to reorder. Keys 1 to 9 test them in this order.</p>
-          <ul class="list" id="gestList"></ul>
-          <button class="small" id="gestBack" data-gback="1" hidden></button>
-        </section>
-        <section>
-          <h2>Face</h2>
-          <label class="toggle"><input type="checkbox" id="face"> Watch my face for expressions</label>
-          <p class="muted">Smile is set to Nothing at first, since you smile a lot on a stream. Make the face and hold it for a moment.</p>
-          <ul class="list" id="faceList"></ul>
-        </section>
-      </div>
-
-      <div class="pane" data-pane="moves" role="tabpanel" hidden>
-        <section>
-          <h2>My moves</h2>
-          <ul class="list" id="customList"></ul>
-        </section>
-        <section class="sub">
-          <h2>Record a new one</h2>
-          <div class="seg" role="radiogroup" aria-label="What to record">
-            <label><input type="radio" name="recKind" value="still" checked><span>Still pose</span></label>
-            <label><input type="radio" name="recKind" value="move"><span>Movement</span></label>
-          </div>
-          <p class="muted" id="recHelp"></p>
-          <label id="durRow" hidden>Movement length<select id="recDur"><option value="1">1 second</option><option value="1.5">1.5 seconds</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
-          <div class="row">
-            <label style="flex:1 1 150px">Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
-            <label style="flex:1 1 150px">Reaction<select id="poseFx"></select></label>
-          </div>
-          <label class="toggle"><input type="checkbox" id="recFace"> Also match my face (the expression you make while recording)</label>
-          <p class="muted">With this on, the move only plays when your face matches too, so it won't fire by accident.</p>
-          <div class="row"><button class="primary" id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
-          <p class="muted" id="closest"></p>
-        </section>
-      </div>
-
-      <div class="pane" data-pane="reactions" role="tabpanel" hidden>
-        <section>
-          <h2>Your reactions</h2>
-          <p class="muted" id="myHelp">Upload your own animation: a WebM video (see-through backgrounds work), or a GIF, PNG or WebP picture. Up to 15 MB each.</p>
-          <div class="row" id="myUpRow"><button class="small" id="myUp">Upload a reaction</button><span id="myMsg" aria-live="polite"></span></div>
-          <input type="file" id="myFile" accept=".webm,.gif,.png,.webp,video/webm,image/gif,image/png,image/webp" hidden>
-          <ul class="list" id="myList"></ul>
-        </section>
-        <section>
-          <h2>All reactions</h2>
-          <p class="muted">Play one to see it on the preview. "Full" ones fill the screen; the rest play at your hand. Any reaction can add a see-through background under it, like a dark layer under rain.</p>
-          <div id="tryAll"></div>
-        </section>
-      </div>
-
-      <div class="pane" data-pane="sounds" role="tabpanel" hidden>
-        <div class="sHead">
-          <label for="sTarget">Pick a sound for</label>
-          <div class="sPick"><button class="small icon" id="sPrev" aria-label="Previous">&#8249;</button><select id="sTarget"></select><button class="small icon" id="sNext" aria-label="Next">&#8250;</button></div>
-          <p class="sNow" id="sNow" aria-live="polite"></p>
-          <div class="row"><input type="search" id="sFind" placeholder="Search sounds" aria-label="Search sounds"><button class="small" id="sUp">Upload a sound</button></div>
-          <input type="file" id="sFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm,.flac" multiple hidden>
-          <p class="muted" id="sMsg" aria-live="polite">Click a name to hear it. Up and down arrow keys play each one as you go. Enter or Use picks it.</p>
-          <div class="chips sCats" id="sCats" role="group" aria-label="Kinds of sounds"></div>
+      <div class="pane" data-pane="reactions" role="tabpanel">
+        <div id="rxListView" class="stack">
+          <div class="rxHead"><h2>Your reactions</h2><button class="primary" id="rxNew">+ New reaction</button></div>
+          <p class="muted">When I do this, show this, play this. Tap a row to change it.</p>
+          <ul class="rxList" id="rxRows"></ul>
+          <p class="muted" id="rxMsg" aria-live="polite"></p>
+          <div class="row"><button class="small" id="rxBack" data-gback="1" hidden></button><button class="small" id="rxFace" hidden>Turn on face expressions</button></div>
         </div>
-        <ul class="list sList" id="sList" aria-label="Sounds"></ul>
+        <div id="rxEd" class="stack" hidden>
+          <div class="rxHead"><h2 id="edTitle">New reaction</h2><button class="link" id="edClose" style="font-size:15px">Back to my reactions</button></div>
+          <nav class="steps" id="edSteps" aria-label="Steps"></nav>
+          <p class="sum" id="edSum" aria-live="polite"></p>
+
+          <div id="st0" class="stack">
+            <div class="chips" id="tChips" role="group" aria-label="Kinds"></div>
+            <div class="tGrid" id="tGrid"></div>
+            <div id="tTools" class="pickBar" hidden></div>
+            <section class="sub" id="recBox" hidden>
+              <h2>Record my own move</h2>
+              <div class="seg" role="radiogroup" aria-label="What to record">
+                <label><input type="radio" name="recKind" value="still" checked><span>Still pose</span></label>
+                <label><input type="radio" name="recKind" value="move"><span>Movement</span></label>
+              </div>
+              <p class="muted" id="recHelp"></p>
+              <label id="durRow" hidden>Movement length<select id="recDur"><option value="1">1 second</option><option value="1.5">1.5 seconds</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
+              <label>Name<input type="text" id="poseName" placeholder="Rock on" maxlength="24"></label>
+              <label class="toggle"><input type="checkbox" id="recFace"> Also match my face (the expression you make while recording)</label>
+              <div class="row"><button class="primary" id="recBtn">Record pose</button><span id="recMsg" aria-live="assertive"></span></div>
+              <p class="muted" id="closest"></p>
+            </section>
+          </div>
+
+          <div id="st1" class="stack" hidden>
+            <div class="chips" id="fChips" role="group" aria-label="Kinds of reactions"></div>
+            <label style="flex-direction:row;align-items:center;gap:10px;max-width:280px">Feeling<select id="fFeel"></select></label>
+            <div id="fPick" class="pickBar"></div>
+            <div class="fxGrid" id="fGrid"></div>
+            <section id="myBox" class="sub" hidden>
+              <h2>Your own reactions</h2>
+              <p class="muted" id="myHelp">Upload your own animation: a WebM video (see-through backgrounds work), or a GIF, PNG or WebP picture. Up to 15 MB each.</p>
+              <div class="row" id="myUpRow"><button class="small" id="myUp">Upload a reaction</button><span id="myMsg" aria-live="polite"></span></div>
+              <input type="file" id="myFile" accept=".webm,.gif,.png,.webp,video/webm,image/gif,image/png,image/webp" hidden>
+              <ul class="list" id="myList"></ul>
+            </section>
+          </div>
+
+          <div id="st2" class="stack" hidden>
+            <div class="row"><input type="search" id="sFind" placeholder="Search sounds" aria-label="Search sounds"><button class="small" id="sUp">+ Upload my own sound</button></div>
+            <input type="file" id="sFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm,.flac" multiple hidden>
+            <div class="chips sCats" id="sCats" role="group" aria-label="Kinds of sounds"></div>
+            <p class="muted" id="sMsg" aria-live="polite">Click a name to hear it. Up and down arrow keys play each one. Enter picks it.</p>
+            <ul class="list sList" id="sList" aria-label="Sounds"></ul>
+          </div>
+
+          <div class="edFoot"><button class="small" id="edBack">Back</button><button class="primary" id="edNext">Next</button></div>
+        </div>
       </div>
 
       <div class="pane" data-pane="settings" role="tabpanel" hidden>
+        <nav class="setNav" aria-label="Settings sections"><button data-goset="secColors">Your colors</button><button data-goset="secDet">Detection</button><button data-goset="secSnd">Sound</button><button data-goset="secStream">Your stream</button><button data-goset="secDeck">Stream Deck</button><button data-goset="secBack">Backup</button></nav>
         <section>
-          <h2>Detection</h2>
+          <h2 id="secColors">Your colors</h2>
+          <p class="muted">Every built-in reaction moves the same way. Only the colors change. Faces and the reactions you upload keep their own colors.</p>
+          <div class="seg" role="radiogroup" aria-label="Colors">
+            <label><input type="radio" name="brandOn" value="0" checked><span>Miss Jill neon</span></label>
+            <label><input type="radio" name="brandOn" value="1"><span>My brand colors</span></label>
+          </div>
+          <div id="brandBox" class="stack">
+            <label class="colRow"><input type="color" data-bc="0" aria-label="Main color"> Main color <code></code></label>
+            <label class="colRow"><input type="color" data-bc="1" aria-label="Second color"> Second color <code></code></label>
+            <label class="colRow"><input type="color" data-bc="2" aria-label="Third color"> Third color <code></code></label>
+            <div class="row"><button class="small" id="logoBtn">Get colors from my logo</button></div>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <p class="muted" id="brandMsg" aria-live="polite"></p>
+          </div>
+          <div class="pvRow" id="brandPv"></div>
+        </section>
+        <section>
+          <h2 id="secDet">Detection</h2>
+          <label class="toggle"><input type="checkbox" id="face"> Watch my face for expressions</label>
           <label>Hold time before it plays: <span class="num" id="holdV"></span><input type="range" id="hold" min="150" max="1200" step="50"></label>
           <label>Pose match: <span id="strictV"></span><input type="range" id="strict" min="0.06" max="0.30" step="0.01"></label>
           <label>Hand tracking: <select id="track"><option value="relaxed">Relaxed: catches small finger moves, more mistakes</option><option value="normal">Normal</option><option value="strict">Strict: only clear hands</option></select></label>
@@ -312,24 +406,21 @@ button.icon{padding:0;font-size:24px;line-height:1}
           <label class="toggle"><input type="checkbox" id="mirror"> Flip left and right (match a mirrored camera)</label>
         </section>
         <section>
-          <h2>Sound effects</h2>
+          <h2 id="secSnd">Sound effects</h2>
           <label class="toggle"><input type="checkbox" id="sound"> Play sound effects</label>
           <div id="sndBox" class="stack">
             <label>Volume: <span class="num" id="volV"></span><input type="range" id="vol" min="0" max="1" step="0.05"></label>
             <label class="toggle" id="hearRow"><input type="checkbox" id="hearHere"> Also play sounds in this window</label>
-            <p class="muted" id="sndHelp">Each gesture plays the sound that matches its reaction. Pick sounds in the Sounds tab, or with the sound menu under each gesture.</p>
+            <p class="muted" id="sndHelp">Each reaction plays its own sound. Pick sounds in step 3 when you change a reaction.</p>
           </div>
         </section>
-      </div>
-
-      <div class="pane" data-pane="setup" role="tabpanel" hidden>
         <section id="deckBox">
-          <h2>Stream Deck and shortcuts</h2>
+          <h2 id="secDeck">Stream Deck and shortcuts</h2>
           <div id="deckLinks"></div>
           <div class="deck" id="deckKeys"></div>
         </section>
         <section id="setupHosted" hidden>
-          <h2>Add it to your stream</h2>
+          <h2 id="secStream">Add it to your stream</h2>
           <ol>
             <li>Copy your stream link below. Add it to your streaming app as a browser source or web overlay, and make it fill the whole frame. A READY sticker shows when it connects.</li>
             <li>Bookmark this page. The end of its address is your private link code, so it always talks to the same stream link.</li>
@@ -340,7 +431,7 @@ button.icon{padding:0;font-size:24px;line-height:1}
           <p class="muted">Only the name of the reaction and sound leaves this window, through free public message relays on your private channel. No video leaves your computer.</p>
         </section>
         <section id="setupEcamm">
-          <h2>Set it up in Ecamm Live</h2>
+          <h2 id="secStream">Set it up in Ecamm Live</h2>
           <ol>
             <li>Drag <b>reactions-ecamm.html</b> onto your Ecamm video. In its settings, turn on <b>Fill Entire Frame</b> and set Frame Rate to 30. A READY sticker shows when it connects.</li>
             <li>Open your Live Reactions link in Chrome. It ends with your private link code after the # sign. Bookmark it.</li>
@@ -350,7 +441,7 @@ button.icon{padding:0;font-size:24px;line-height:1}
           <p class="muted">Chrome sends only the reaction name to Ecamm, through free public message relays on a private channel. No video leaves your Mac.</p>
         </section>
         <section>
-          <h2>Move my moves to another copy</h2>
+          <h2 id="secBack">Move my moves to another copy</h2>
           <p class="muted">Settings save in each browser and page separately. Copy them here, then paste them in the other copy.</p>
           <textarea id="io" aria-label="Settings text" spellcheck="false"></textarea>
           <div class="row"><button class="small" id="copyBtn">Copy settings</button><button class="small" id="loadBtn">Load pasted settings</button></div>
@@ -406,13 +497,13 @@ const OVERLAY = !!RELAY && MODE === 'overlay';
 // Effects, grouped for the menus. snd is the sound that plays with it when the sound is set to "Match the effect".
 // Effects by feeling. Each is [key, name, sound, where]: 'hand' plays where your hand is, 'full' fills the screen.
 const FX_GROUPS = [
-  ['Happy', [['confetti','Confetti','tada','hand'],['smiles','Happy faces','chime','hand'],['laughs','Laughing faces','boing','hand'],['stars','Star burst','chime','hand'],['balloons','Balloons','pops','full'],['sparkles','Glitter','sparkle','full']]],
-  ['Love', [['hearts','Hearts','aww','hand'],['heartbig','Big heart','chime','hand'],['hearteyes','Heart eyes faces','aww','hand'],['kisses','Floating hearts','bubbles','full']]],
+  ['Happy', [['confetti','Confetti','tada','hand'],['clapburst','Clap burst','applause','hand'],['starrain','Star rain','sparkle','full'],['rainbow','Rainbow','chime','full'],['smiles','Happy faces','chime','hand'],['laughs','Laughing faces','boing','hand'],['stars','Star burst','chime','hand'],['balloons','Balloons','pops','full'],['sparkles','Glitter','sparkle','full']]],
+  ['Love', [['hearts','Hearts','aww','hand'],['petals','Flower petals','harp','full'],['heartbig','Big heart','chime','hand'],['hearteyes','Heart eyes faces','aww','hand'],['kisses','Floating hearts','bubbles','full']]],
   ['Surprised', [['shocked','Shocked faces','whoosh','hand'],['exclaim','"!?" marks','ding','hand'],['shock','Shockwave','boom','hand']]],
-  ['Hype', [['fireworks','Fireworks','boom','full'],['cannons','Confetti cannons','boom','full'],['streamers','Streamers','horn','full'],['lasers','Lasers','laser','full'],['money','Money rain','coins','full'],['meteors','Meteor shower','whoosh','full'],['flames','Flames','whoosh','full'],['zoomlines','Speed lines','whoosh','full']]],
+  ['Hype', [['fireworks','Fireworks','boom','full'],['trophy','Gold trophy','fanfare','hand'],['lights','Party lights','jingle','full'],['disco','Disco ball','bassdrop','full'],['cannons','Confetti cannons','boom','full'],['streamers','Streamers','horn','full'],['lasers','Lasers','laser','full'],['money','Money rain','coins','full'],['meteors','Meteor shower','whoosh','full'],['flames','Flames','whoosh','full'],['zoomlines','Speed lines','whoosh','full']]],
   ['Sad', [['crying','Crying faces','aww','hand'],['raincloud','Little rain cloud','rain','hand'],['rain','Rain','rain','full']]],
   ['Angry', [['angry','Angry faces','thunder','hand'],['steam','Steam and anger marks','whoosh','hand'],['redalert','Red alert','alarm','full'],['lightning','Lightning','thunder','full']]],
-  ['Calm', [['notes','Music notes','notes','hand'],['spotlight','Spotlight','ding','hand'],['snow','Snow','chime','full'],['bubbles','Bubbles','bubbles','full']]]
+  ['Calm', [['notes','Music notes','notes','hand'],['planes','Paper planes','swoosh','full'],['spotlight','Spotlight','ding','hand'],['snow','Snow','chime','full'],['bubbles','Bubbles','bubbles','full']]]
 ];
 const EFFECTS = { none:{label:'Nothing', snd:'none'} };
 for (const [, list] of FX_GROUPS) for (const [k,label,snd,where] of list) EFFECTS[k] = { label, snd, where };
@@ -512,6 +603,9 @@ S.map = Object.assign(defaults().map, S.map || {});
 { const d = defaults().map; for (const k in S.map) if (!EFFECTS[S.map[k]]) S.map[k] = d[k] || 'stars';
   if (Array.isArray(S.custom)) for (const c of S.custom) if (!EFFECTS[c.effect]) c.effect = 'stars'; }
 if (!Array.isArray(S.off)) S.off = [];
+if (!Array.isArray(S.hideFx)) S.hideFx = [];
+if (!Array.isArray(S.hideSnd)) S.hideSnd = [];
+if (!S.brand || !Array.isArray(S.brand.c) || S.brand.c.length!==3) S.brand = { on:false, c:['#2F6BFF','#FF8A3D','#FFFFFF'] };
 if (!S.clapInit) { S.clapInit = 1; if (!S.snd.Clap) S.snd.Clap = 'applause'; }
 if (!['relaxed','normal','strict'].includes(S.track)) S.track = 'normal';
 if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {};
@@ -553,50 +647,354 @@ function orderedGestures(){
 }
 const gripIcon = '<svg width="16" height="20" viewBox="0 0 16 20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="11" cy="4" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="11" cy="16" r="2"/></svg>';
 const grip = name => `<button class="grip" data-grip="1" aria-label="Move ${esc(name)}. Use the up and down arrow keys.">${gripIcon}</button>`;
-function renderGestures(){
-  const shown = orderedGestures().filter(g => !S.off.includes(g[0]));
-  $('gestBack').hidden = !S.off.length;
-  $('gestBack').textContent = `Bring back removed gestures (${S.off.length})`;
-  $('gestList').innerHTML = (shown.length ? '' : '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">All built-in gestures are removed. Your own poses still work.</span></li>') + shown.map(([id,name]) => `<li data-g="${id}">${grip(name)}<span class="nm">${name}</span>
-    <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button>
-    <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
-    <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
-    <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
-  const o = Array.isArray(S.gOrder) ? S.gOrder : [];
-  const faces = [...FACES].sort((a, b) => { const ia = o.indexOf(a[0]), ib = o.indexOf(b[0]); return (ia<0 ? 99+FACES.indexOf(a) : ia) - (ib<0 ? 99+FACES.indexOf(b) : ib); }).filter(f => !S.off.includes(f[0]));
-  $('faceList').innerHTML = faces.map(([id,name]) => `<li data-g="${id}">${grip(name)}<span class="nm">${name}</span>
-    <button class="icon" aria-label="Test ${name}" data-test="${id}">${playIcon}</button>
-    <button class="icon" aria-label="Remove ${name}" data-gdel="${id}">${xIcon}</button>
-    <span class="pair"><select aria-label="Effect for ${name}" data-map="${id}">${fxOptions(S.map[id])}</select>
-    <select aria-label="Sound for ${name}" data-smap="${id}">${sndOptions(S.snd[id]||'auto')}</select></span></li>`).join('');
-  $('faceList').classList.toggle('dim', !S.face);
-}
-function renderCustom(){
-  $('customList').innerHTML = S.custom.length ? S.custom.map(c => `<li data-c="${c.id}">${grip(c.name)}<span class="nm">${esc(c.name)}<small>${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)}${c.m ? `, ${c.dur/1000} s` : ''} ${c.faceV ? ' · with face' : ''} · ${takeCount(c)} take${takeCount(c)===1?'':'s'} · <button class="link" data-take="${c.id}">Add a take</button> · <button class="link" data-ren="${c.id}">Rename</button></small></span>
-    <button class="icon" aria-label="Test ${esc(c.name)}" data-ctest="${c.id}">${playIcon}</button>
-    <button class="icon" aria-label="Delete ${esc(c.name)}" data-del="${c.id}">${xIcon}</button>
-    <span class="pair"><select aria-label="Effect for ${esc(c.name)}" data-cmap="${c.id}">${fxOptions(c.effect)}</select>
-    <select aria-label="Sound for ${esc(c.name)}" data-csmap="${c.id}">${sndOptions(c.snd||'auto')}</select></span></li>`).join('')
-    : '<li style="grid-template-columns:1fr;padding:12px 16px"><span class="muted">Nothing here yet. Record your first pose or movement below.</span></li>';
-  if (typeof shEdit !== 'undefined') renderShows();
-}
 const playIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>';
 const xIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+// ---------- Reactions tab: one row per reaction (when I do this, show this, play this) ----------
+const NEW_FX = new Set(['starrain','clapburst','petals','lights','disco','planes','rainbow','trophy']);
+const ED = { open:false, isNew:false, tg:'', step:0, tcat:'all', fcat:'full', feel:'', rec:false };
+const isFaceId = id => FACES.some(f => f[0]===id);
+function trig(id){
+  const g = GESTURES.find(x => x[0]===id) || FACES.find(x => x[0]===id);
+  if (g) return { id, name:g[1], built:true, face:isFaceId(id), effect:S.map[id] || 'none', snd:S.snd[id] || 'auto', kind: isFaceId(id) ? 'Face' : (id.startsWith('Two_') || id==='Clap') ? 'Two hands' : 'Hand pose' };
+  const c = S.custom.find(x => x.id===id);
+  if (c) { const k = kindOf(c); return { id, name:c.name, c, effect:c.effect || 'none', snd:c.snd || 'auto', kind: 'My move: ' + k + (c.faceV ? ', with face' : '') }; }
+  return null;
+}
+function setTrig(id, k, v){ const t = trig(id); if (!t) return; if (t.c) t.c[k] = v; else (k==='effect' ? S.map : S.snd)[id] = v; save(); }
 
-function renderTryAll(){
-  const bgSel = e => { const b = S.bg[e] || {}; return `<select aria-label="Background under ${esc(EFFECTS[e]?.label||'')}" title="Background under it" data-bgc="${esc(e)}">${BG_COLORS.map(([c,l]) => opt(c, c ? l : 'No background', b.a>0 ? b.c : '')).join('')}</select>`; };
-  const bgAmt = e => { const b = S.bg[e]; return b && b.a>0 ? `<label class="bgA">Strength <input type="range" min="0.1" max="0.9" step="0.05" value="${b.a}" data-bga="${esc(e)}" aria-label="Background strength"><span class="num">${Math.round(b.a*100)}%</span></label>` : ''; };
-  const row = (k, l, w) => `<li data-fx="${esc(k)}"><button class="small icon" data-try="${esc(k)}" aria-label="Play ${esc(l)}">${playIcon}</button><span class="nm">${esc(l)}${w==='full'?' <span class="tag">Full</span>':''}</span>${starBtn(k, l)}${bgSel(k)}${bgAmt(k)}</li>`;
-  const fav = S.star.filter(k => EFFECTS[k] && !k.startsWith('x:'));
-  $('tryAll').innerHTML = (fav.length ? `<div><h3>Favorites</h3><ul class="list fxList">${fav.map(k => row(k, EFFECTS[k].label, EFFECTS[k].where)).join('')}</ul></div>` : '') + FX_GROUPS.map(([g,list]) => `<div><h3>${g}</h3><ul class="list fxList">${list.map(([k,l,,w]) => row(k, l, w)).join('')}</ul></div>`).join('');
+// Little drawings of each trigger. Your own movements replay their real path.
+const SVG = (inner, cls='') => `<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" class="${cls}"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+const FG = (x, top, rot=0, bot=32) => `<rect x="${x-3}" y="${top}" width="6" height="${bot-top}" rx="3"${rot ? ` transform="rotate(${rot} ${x} ${bot-2})"` : ''}/>`;
+const PALM = '<rect class="pf" x="12" y="24" width="24" height="19" rx="8"/>';
+const FIST = '<rect class="pf" x="13" y="18" width="22" height="22" rx="8"/><path d="M35 25 H24 M35 31 H24"/>';
+const HI = {
+  Victory: FG(19,5,-12)+FG(28,5,12)+FG(30,18)+FG(34,19)+PALM+'<path d="M14 33 Q20 31 27 33"/>',
+  Thumb_Up: FG(19,4,0,22)+FIST,
+  Thumb_Down: `<g transform="rotate(180 24 24)">${FG(19,4,0,22)+FIST}</g>`,
+  Open_Palm: FG(16,9,-8)+FG(22,5)+FG(28,6)+FG(34,10,8)+FG(13,20,-48)+PALM,
+  ILoveYou: FG(17,5,-6)+FG(23,18)+FG(28,18)+FG(34,8,8)+FG(13,20,-50)+PALM,
+  Pointing_Up: FG(19,3)+FG(25,18)+FG(30,18)+FG(34,19)+PALM+'<path d="M14 33 Q20 31 26 33"/>',
+  Closed_Fist: FG(16,18)+FG(22,17)+FG(28,17)+FG(33,19)+PALM+'<path d="M13 33 Q21 29 29 33"/>',
+};
+const pairOf = k => `<g transform="translate(-4 8) scale(.62)">${HI[k]}</g><g transform="translate(22 8) scale(.62)">${HI[k]}</g>`;
+const FACE_M = { Face_smile:'<path d="M15 27 Q24 36 33 27"/>', Face_laugh:'<path d="M14 25 H34 Q33 37 24 37 Q15 37 14 25 Z"/>', Face_wow:'<ellipse cx="24" cy="31" rx="5" ry="7"/>', Face_brows:'<path d="M14 12 Q18 8 22 12 M26 12 Q30 8 34 12"/><path d="M17 31 H31"/>', Face_wink:'<path d="M27 19 H33"/><path d="M15 28 Q24 35 33 28"/>', Face_kiss:'<path d="M22 27 Q27 30 22 32 Q27 34 22 37"/>', Face_frown:'<path d="M15 34 Q24 26 33 34"/>', Face_angry:'<path d="M13 13 L21 17 M35 13 L27 17"/><path d="M16 33 Q24 28 32 33"/>', Face_puff:'<path d="M20 30 H28"/><circle cx="11" cy="28" r="4"/><circle cx="37" cy="28" r="4"/>' };
+function faceIco(id){ const eyes = id==='Face_wink' ? '<path d="M15 19 L21 19"/>' : '<path d="M17 19 L18 19 M30 19 L31 19"/>'; return SVG('<circle cx="24" cy="24" r="19"/>' + (id==='Face_wink' ? '<path d="M16 19 H20"/>' : eyes) + (FACE_M[id] || FACE_M.Face_smile)); }
+function moveIco(c){
+  if (!c.m) return SVG(c.two ? pairOf('Open_Palm') : HI.Open_Palm);
+  if (c.fing) return SVG('<rect x="16" y="22" width="20" height="17" rx="7"/><path d="M22 22 L20 12 L25 9"/><g class="rb"><path d="M16 32 L12 24 L18 12"/></g>');
+  const ps = (c.two ? [c.ptsA, c.ptsB] : [c.pts]).filter(a => Array.isArray(a) && a.length);
+  if (!ps.length) return SVG(HI.Open_Palm);
+  const all = ps.flat(), xs = all.map(p => p.dx), ys = all.map(p => p.dy);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), sc = 30/Math.max(x1-x0, y1-y0, 0.5);
+  const ox = 24 - (x0+x1)/2*sc, oy = 24 - (y0+y1)/2*sc, dur = ((c.dur||2000)/1000).toFixed(1);
+  return SVG(ps.map(P => { const d = 'M' + P.map(p => `${(ox+p.dx*sc).toFixed(1)} ${(oy+p.dy*sc).toFixed(1)}`).join(' L'), e = P[P.length-1];
+    return `<path d="${d}" opacity=".45"/>` + (reduce.matches ? `<circle cx="${(ox+e.dx*sc).toFixed(1)}" cy="${(oy+e.dy*sc).toFixed(1)}" r="4" fill="currentColor" stroke="none"/>` : `<circle r="4.5" fill="currentColor" stroke="none"><animateMotion dur="${dur}s" repeatCount="indefinite" path="${d}"/></circle>`); }).join(''));
+}
+function icoFor(id){
+  if (isFaceId(id)) return faceIco(id);
+  if (id==='Clap') return SVG(`<g class="cl"><g transform="translate(-6 8) scale(.66) rotate(18 24 30)">${HI.Open_Palm}</g></g><g class="cr"><g transform="translate(54 8) scale(-.66 .66) rotate(18 24 30)">${HI.Open_Palm}</g></g>`);
+  if (id.startsWith('Two_')) return SVG(pairOf(id.slice(4)));
+  if (HI[id]) return SVG(HI[id]);
+  const c = S.custom.find(x => x.id===id); return c ? moveIco(c) : SVG(HI.Open_Palm);
+}
+
+// Effect pictures: each built-in reaction is drawn once, off screen, in your colors.
+const THUMB_T = { balloons:2.3, rain:0.9, snow:2.6, bubbles:2.4, kisses:2.6, money:1.4, streamers:1.8, meteors:1.1, flames:1, fireworks:0.6, lightning:0.06, redalert:0.3, zoomlines:0.12, sparkles:1.2, lasers:0.7, cannons:0.6, confetti:0.35, stars:0.25, shock:0.35, exclaim:0.35, starrain:1.6, petals:2.4, lights:0.9, disco:1.6, planes:2.2, rainbow:1.2, trophy:0.6, clapburst:0.3, spotlight:0.9, raincloud:1.1, heartbig:0.6 };
+const THUMBS = {};
+function thumbSrc(effect, pal){
+  const key = effect + '|' + (pal ? pal.join(',') : '');
+  if (THUMBS[key]) return THUMBS[key];
+  const sv = { ctx, W, H, DPR, parts, stickers, last, animating };
+  const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+  const dummy = document.createElement('canvas'); dummy.width = dummy.height = 1;
+  try {
+    SNAP = true; W = 320; H = 180; DPR = 1; parts = []; stickers = []; animating = true;
+    ctx = dummy.getContext('2d');
+    play(effect, { x:0.5, y:0.6 }, { size: EFFECTS[effect]?.where==='hand' ? 2.6 : 1.6, pal: pal || null, bg:null });
+    const T = THUMB_T[effect] ?? 0.7, n = Math.max(1, Math.round(T*30));
+    last = 0; for (let i=1;i<n;i++) tick(i*1000/30);
+    ctx = c.getContext('2d'); tick(n*1000/30);
+    THUMBS[key] = c.toDataURL('image/png');
+  } catch (e) { THUMBS[key] = ''; }
+  finally { ({ ctx, W, H, DPR, parts, stickers, last, animating } = sv); SNAP = false; }
+  return THUMBS[key];
+}
+function thumbHtml(e, cls='thumb'){
+  const my = EFFECTS[e]?.my;
+  if (my) return my.kind==='video' ? `<video class="${cls}" src="${esc(my.url)}#t=0.5" muted playsinline preload="metadata"></video>` : `<img class="${cls}" src="${esc(my.url)}" alt="">`;
+  if (!EFFECTS[e] || e==='none') return `<span class="${cls}" style="display:grid;place-items:center;color:#A8A8B0;font-size:12px">None</span>`;
+  return `<img class="${cls}" src="${thumbSrc(e, curPal())}" alt="">`;
+}
+const whereTag = e => !EFFECTS[e] || e==='none' ? '<span class="wtag none">NO EFFECT</span>' : EFFECTS[e].where==='full' ? '<span class="wtag full">FULL SCREEN</span>' : '<span class="wtag hand">AT HAND</span>';
+const ARR = '<svg class="arr" width="22" height="16" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 10 H24 M17 3 L24 10 L17 17" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const dotsIcon = '<span class="dotsI" aria-hidden="true">&middot;&middot;&middot;</span>';
+const sndLabel = t => { const e = EFFECTS[t.effect] ? t.effect : 'none'; return t.snd==='auto' ? sndName(fxSnd(e)) : sndName(t.snd); };
+
+function rxRow(t){
+  const off = !isOn(t.id), e = EFFECTS[t.effect] ? t.effect : 'none';
+  return `<li class="rx${off?' off':''}" data-g="${esc(t.id)}">
+    <button class="rxMain" data-open="${esc(t.id)}" aria-label="Change ${esc(t.name)}">
+      <span class="tIco${t.face?' face':''}">${icoFor(t.id)}</span>
+      <span class="rxT"><b>${esc(t.name)}</b><small>${esc(t.kind)}${off?' · off in this part':''}</small></span>
+      ${ARR}${thumbHtml(e)}
+      <span class="rxT"><b>${esc(EFFECTS[e]?.label || 'Nothing')}</b>${whereTag(e)}</span>
+      ${ARR}<span class="rxT sndT"><b>${esc(sndLabel(t))}</b><small>${t.snd==='auto' ? 'Matching sound' : 'Sound'}</small></span>
+    </button>
+    <button class="icon" data-rtest="${esc(t.id)}" aria-label="Test ${esc(t.name)}">${playIcon}</button>
+    <button class="icon" data-rmenu="${esc(t.id)}" aria-label="More for ${esc(t.name)}" aria-haspopup="menu">${dotsIcon}</button></li>`;
+}
+function renderRx(){
+  $('rxListView').hidden = ED.open; $('rxEd').hidden = !ED.open;
+  if (ED.open) return renderEd();
+  const ts = trigList().map(x => trig(x[0])).filter(Boolean);
+  $('rxRows').innerHTML = ts.map(rxRow).join('') || '<li class="muted" style="padding:12px">No reactions yet. Click New reaction.</li>';
+  $('rxBack').hidden = !S.off.length; $('rxBack').textContent = `Bring back removed ones (${S.off.length})`;
+  $('rxFace').hidden = !!S.face;
+}
+// stubs so older code paths redraw the new page
+function renderGestures(){ renderRx(); }
+function renderCustom(){ renderRx(); if (typeof shEdit !== 'undefined') renderShows(); }
+function renderTryAll(){ if (ED.open && ED.step===1) renderFxStep(); renderMyList(); renderBrand(); }
+
+function openEd(id, step, isNew){
+  Object.assign(ED, { open:true, isNew:!!isNew, tg:id || '', step: step ?? (id ? 1 : 0), rec:false });
+  if (ED.tg) { const e = trig(ED.tg)?.effect; ED.fcat = EFFECTS[e]?.my ? 'mine' : EFFECTS[e]?.where==='hand' ? 'hand' : 'full'; }
+  showTab('reactions'); renderRx(); $('rxEd').querySelector('h2')?.focus?.();
+  document.querySelector('.side').scrollTop = 0;
+}
+function closeEd(){ const id = ED.tg; ED.open = false; closePop(); renderRx(); if (id) { const li = $('rxRows').querySelector(`[data-g="${CSS.escape(id)}"]`); if (li) { li.scrollIntoView({ block:'nearest' }); li.classList.remove('hit'); void li.offsetWidth; li.classList.add('hit'); } } }
+function renderEd(){
+  const t = ED.tg ? trig(ED.tg) : null;
+  if (ED.tg && !t) { ED.tg = ''; ED.step = 0; }
+  $('edTitle').textContent = ED.isNew ? 'New reaction' : (t ? t.name : 'Reaction');
+  const e = t && EFFECTS[t.effect] ? t.effect : 'none';
+  const labs = [['When I do this', t ? t.name : 'Pick one'], ['Show this', t ? (EFFECTS[e]?.label || 'Nothing') : 'Pick an effect'], ['Play this', t ? sndLabel(t) : 'Pick a sound']];
+  $('edSteps').innerHTML = labs.map(([l, sub], i) => `<button data-step="${i}" ${i===ED.step ? 'aria-current="step"' : ''} class="${t && i!==ED.step ? 'done' : ''}" ${!t && i ? 'disabled' : ''}><span class="n">${t && i!==ED.step ? '&#10003;' : i+1}</span><span class="l">${l}<small>${esc(sub)}</small></span></button>`).join('');
+  $('edSum').innerHTML = t ? `When I do <b>${esc(t.name)}</b>, show <b>${esc(EFFECTS[e]?.label || 'nothing')}</b>${e!=='none' ? (EFFECTS[e].where==='full' ? ' full screen' : ' at my hand') : ''} and play <b>${esc(sndLabel(t))}</b>.` : 'Pick what you will do on camera.';
+  for (let i=0;i<3;i++) $('st'+i).hidden = i!==ED.step;
+  $('edBack').textContent = ED.step ? 'Back' : 'Cancel';
+  $('edNext').textContent = ED.step===0 ? 'Next: pick an effect' : ED.step===1 ? 'Next: pick a sound' : 'Done';
+  $('edNext').disabled = !t;
+  if (ED.step===0) renderTrigStep(); else if (ED.step===1) renderFxStep(); else renderSounds();
+}
+
+// Step 1: what you do
+const TCATS = [['all','All'],['hand','Hand poses'],['two','Two hands'],['moves','My moves'],['face','Face']];
+function renderTrigStep(){
+  $('tChips').innerHTML = TCATS.map(([k, l]) => `<button class="small" data-tcat="${k}" aria-pressed="${k===ED.tcat}">${l}</button>`).join('');
+  const items = [];
+  for (const [id] of orderedGestures()) { const two = id.startsWith('Two_') || id==='Clap'; if (ED.tcat==='all' || (ED.tcat==='two' ? two : ED.tcat==='hand' && !two)) items.push(id); }
+  if (ED.tcat==='all' || ED.tcat==='face') for (const [id] of FACES) items.push(id);
+  for (const c of S.custom) if (ED.tcat==='all' || ED.tcat==='moves' || (ED.tcat==='two' && c.two)) items.push(c.id);
+  $('tGrid').innerHTML = items.map(id => { const t = trig(id), sel = id===ED.tg, gone = S.off.includes(id);
+    return `<button class="tTile" data-tpick="${esc(id)}" aria-pressed="${sel}"><span class="tIco${t.face?' face':''}">${icoFor(id)}</span><b>${esc(t.name)}</b><small>${esc(t.built ? t.kind : 'My move')}</small>${gone ? '<span class="badge">Removed</span>' : ''}${t.face && !S.face ? '<span class="badge">Face off</span>' : ''}${sel ? '<span class="ck">&#10003;</span>' : ''}</button>`; }).join('')
+    + `<button class="tTile add" data-rec="1"><span class="plus" aria-hidden="true">+</span><b>Record my own move</b><small>A pose, a movement or your face</small></button>`;
+  const t = ED.tg ? trig(ED.tg) : null;
+  $('tTools').hidden = !t;
+  if (t) $('tTools').innerHTML = `<div class="row1"><b>${esc(t.name)}</b><button class="small" data-rtest="${esc(t.id)}">Test it</button><button class="small" data-rmenu="${esc(t.id)}" aria-haspopup="menu">Add to a show</button>
+    ${t.c ? `<button class="small" data-take="${esc(t.id)}">Add a take</button><button class="small" data-del="${esc(t.id)}">Delete this move</button>` : `<button class="small" data-gdel="${esc(t.id)}">Remove from my reactions</button>`}</div>
+    ${t.c ? `<label>Name<input type="text" maxlength="24" data-cname="${esc(t.id)}" value="${esc(t.c.name)}"></label><p class="muted">${esc(kindOf(t.c))}${t.c.m ? `, ${t.c.dur/1000} s` : ''} · ${takeCount(t.c)} take${takeCount(t.c)===1?'':'s'}${t.c.faceV ? ' · needs your face to match too' : ''}</p>` : ''}`;
+  $('recBox').hidden = !ED.rec;
+}
+function pickTrig(id){
+  const t = trig(id); if (!t) return;
+  if (S.off.includes(id)) { S.off = S.off.filter(x => x!==id); save(); toast(`${t.name} is back`); }
+  if (t.face && !S.face) { S.face = true; save(); syncControls(); if (camState==='on') loadFace(); toast('Face expressions turned on'); }
+  ED.tg = id; ED.rec = false;
+  const e = t.effect; ED.fcat = EFFECTS[e]?.my ? 'mine' : EFFECTS[e]?.where==='hand' ? 'hand' : 'full';
+  renderEd();
+}
+
+// Step 2: what plays
+function fxAll(){
+  const l = [];
+  for (const [g, list] of FX_GROUPS) for (const [k, label, , w] of list) l.push({ k, label, w, g });
+  for (const x of S.myFx) l.push({ k:'x:'+x.id, label:x.name, w:x.where, g:'Yours', my:1 });
+  return l;
+}
+function fxCount(cat){ return fxAll().filter(f => fxIn(f, cat)).length; }
+function fxIn(f, cat){
+  const hid = S.hideFx.includes(f.k);
+  if (cat==='hidden') return hid;
+  if (hid) return false;
+  if (cat==='full') return f.w==='full';
+  if (cat==='hand') return f.w==='hand';
+  if (cat==='fav') return S.star.includes(f.k);
+  if (cat==='mine') return !!f.my;
+  return true;
+}
+function renderFxStep(){
+  const t = trig(ED.tg); if (!t) return;
+  const cats = [['full','Full screen'],['hand','At your hand'],['fav','Favorites'],['mine','Yours'],['hidden','Hidden']];
+  $('fChips').innerHTML = cats.map(([k, l]) => `<button class="small${k==='full'?' full':''}" data-fcat="${k}" aria-pressed="${k===ED.fcat}">${l}<small>${fxCount(k)}</small></button>`).join('');
+  $('fFeel').innerHTML = opt('', 'Any feeling', ED.feel) + FX_GROUPS.map(([g]) => opt(g, g, ED.feel)).join('');
+  $('fFeel').closest('label').hidden = ED.fcat==='mine' || ED.fcat==='hidden';
+  let list = fxAll().filter(f => fxIn(f, ED.fcat) && (!ED.feel || ED.fcat==='mine' || ED.fcat==='hidden' || f.g===ED.feel));
+  list.sort((a, b) => (S.star.includes(b.k)?1:0) - (S.star.includes(a.k)?1:0));
+  const cur = EFFECTS[t.effect] ? t.effect : 'none';
+  const tile = f => `<div class="fxTile" data-on="${f.k===cur?1:0}"><button class="pickB" data-fpick="${esc(f.k)}" aria-pressed="${f.k===cur}">${thumbHtml(f.k)}<b>${esc(f.label)}</b></button>${S.star.includes(f.k) ? `<span class="fav" aria-label="Favorite">${starIcon}</span>` : ''}${f.k===cur ? '<span class="ck" aria-hidden="true">&#10003;</span>' : NEW_FX.has(f.k) ? '<span class="badge new">NEW</span>' : ''}<button class="menuB" data-fmenu="${esc(f.k)}" aria-label="More for ${esc(f.label)}" aria-haspopup="menu">${dotsIcon}</button></div>`;
+  const none = ED.fcat==='full' || ED.fcat==='hand' ? `<div class="fxTile" data-on="${cur==='none'?1:0}"><button class="pickB" data-fpick="none" aria-pressed="${cur==='none'}">${thumbHtml('none')}<b>Nothing (sound only)</b></button>${cur==='none' ? '<span class="ck" aria-hidden="true">&#10003;</span>' : ''}</div>` : '';
+  $('fGrid').innerHTML = list.map(tile).join('') + none + (!list.length ? `<p class="muted" style="grid-column:1/-1">${ED.fcat==='fav' ? 'Open the menu on any reaction and pick Favorite to add it here.' : ED.fcat==='hidden' ? 'Nothing hidden. Hide reactions you will never use from their menu.' : ED.fcat==='mine' ? 'No uploads yet.' : 'None here.'}</p>` : '');
+  $('myBox').hidden = ED.fcat!=='mine';
+  // the picked reaction: favorite, play, and an optional see-through color under it
+  const b = S.bg[cur] || {};
+  $('fPick').innerHTML = cur==='none' ? '<div class="row1"><b>Nothing</b><span class="muted">Only the sound plays.</span></div>'
+    : `<div class="row1"><b>${esc(EFFECTS[cur].label)}</b>${whereTag(cur)}<button class="small icon star" data-star="${esc(cur)}" aria-pressed="${S.star.includes(cur)}" aria-label="Favorite ${esc(EFFECTS[cur].label)}">${starIcon}</button><button class="small icon" data-try="${esc(cur)}" aria-label="Play ${esc(EFFECTS[cur].label)}">${playIcon}</button></div>
+      <div class="sw" role="group" aria-label="Color behind it"><span class="muted">Color behind it</span>${BG_COLORS.map(([c, l]) => `<button data-bgsw="${c}" aria-pressed="${(b.a>0 ? b.c : '')===c}" aria-label="${c ? l : 'No color'}" title="${c ? l : 'No color'}" class="${c ? '' : 'none'}" style="${c ? 'background:'+c : ''}"></button>`).join('')}</div>
+      ${b.a>0 ? `<label class="bgA" style="flex-direction:row;align-items:center;gap:10px">Strength <input type="range" min="0.1" max="0.9" step="0.05" value="${b.a}" data-bga="${esc(cur)}" aria-label="Color strength" style="flex:1"><span class="num">${Math.round(b.a*100)}%</span></label>` : ''}`;
+}
+function renderMyList(){
+  const bgSel = e => { const b = S.bg[e] || {}; return `<select aria-label="Color behind it" data-bgc="${esc(e)}">${BG_COLORS.map(([c,l]) => opt(c, c ? l : 'No color behind it', b.a>0 ? b.c : '')).join('')}</select>`; };
   $('myList').className = 'list myList';
   $('myList').innerHTML = S.myFx.map(x => `<li data-fx="x:${x.id}"><button class="small icon" data-try="x:${x.id}" aria-label="Play ${esc(x.name)}">${playIcon}</button>
     <span class="nm">${esc(x.name)}<small>${x.kind==='video'?'Video':'Picture'} · <button class="link" data-xren="${x.id}">Rename</button></small></span>
     <button class="small icon" data-xdel="${x.id}" aria-label="Delete ${esc(x.name)}">${xIcon}</button>
     <span class="pair"><select aria-label="Where ${esc(x.name)} plays" data-xwhere="${x.id}">${opt('full','Full screen',x.where)}${opt('hand','At my hand',x.where)}</select>
     <select aria-label="Size of ${esc(x.name)}" data-xscale="${x.id}">${[[0.5,'Small'],[0.75,'Medium'],[1,'Large'],[1.25,'Extra large']].map(([v,l]) => opt(String(v), l, String(x.scale||1))).join('')}</select></span>
-    <span class="pair">${bgSel('x:'+x.id)}<span></span></span>${bgAmt('x:'+x.id)}</li>`).join('') || '';
+    <span class="pair">${bgSel('x:'+x.id)}<span></span></span></li>`).join('');
 }
+
+// Menus: favorite, hide, add to a show, from wherever you are
+let POP = null;
+function closePop(){ if (POP) { const b = POP._btn; POP.remove(); POP = null; b?.setAttribute('aria-expanded', 'false'); } }
+function openPop(btn, items){
+  if (POP && POP._btn===btn) { closePop(); return; }
+  closePop();
+  const d = document.createElement('div'); d.className = 'pop'; d.setAttribute('role', 'menu');
+  d.innerHTML = items.map((it, i) => it.head ? `<p class="popH">${esc(it.head)}</p>` : `<button role="menuitem" data-pi="${i}"><span class="ckm" aria-hidden="true">${it.on ? '&#10003;' : ''}</span>${esc(it.label)}${it.on ? '<span class="sr" style="position:absolute;left:-9999px"> (on)</span>' : ''}</button>`).join('');
+  document.body.appendChild(d); d._btn = btn; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
+  const top = r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6;
+  d.style.top = (top + scrollY) + 'px'; d.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + scrollX + 'px';
+  d.addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (!b) return; const it = items[+b.dataset.pi]; closePop(); it.act(); btn.focus?.(); });
+  d.addEventListener('keydown', e => { const bs = [...d.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key==='ArrowDown') { e.preventDefault(); bs[(i+1)%bs.length].focus(); } if (e.key==='ArrowUp') { e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); }
+    if (e.key==='Escape' || e.key==='Tab') { closePop(); btn.focus(); } });
+  POP = d; d.querySelector('button')?.focus();
+}
+document.addEventListener('pointerdown', e => { if (POP && !POP.contains(e.target) && e.target.closest('button')!==POP._btn) closePop(); }, true);
+addEventListener('resize', closePop);
+document.querySelector('.side')?.addEventListener('scroll', closePop);
+function showItems(id, pre, word){
+  if (!S.shows.length) return [{ label:'Make a show first', act:() => showTab('shows') }];
+  const t = trig(id), its = [], tog = (arr, where) => { pre?.(); const i = arr.indexOf(id); if (i<0) arr.push(id); else arr.splice(i, 1); save(); renderShows(); renderStatus(); renderRx(); toast(`${t?.name || 'It'} ${i<0 ? 'added to' : 'taken out of'} ${where}`); };
+  for (const sh of S.shows) {
+    if (!sh.parts.length) its.push({ label: sh.name, on: sh.always.includes(id), act:() => tog(sh.always, sh.name) });
+    else { its.push({ head: sh.name }); its.push({ label:'Always on', on: sh.always.includes(id), act:() => tog(sh.always, `${sh.name}, always on`) });
+      sh.parts.forEach((p, i) => its.push({ label:`Part ${i+1}: ${p.name}`, on: p.on.includes(id), act:() => tog(p.on, `${sh.name}, part ${i+1}`) })); }
+  }
+  return its;
+}
+function rowMenu(btn, id){
+  const t = trig(id); if (!t) return;
+  const items = [{ head:'Add to a show' }, ...showItems(id)];
+  items.push({ head:'This reaction' }, { label:'Change it', act:() => openEd(id, 1) });
+  if (t.c) items.push({ label:'Delete this move', act:() => delMove(id) });
+  else items.push({ label:'Remove from my reactions', act:() => removeBuilt(id) });
+  openPop(btn, items);
+}
+function fxMenu(btn, k){
+  const lab = EFFECTS[k]?.label || '', fav = S.star.includes(k), hid = S.hideFx.includes(k), t = trig(ED.tg);
+  const items = [
+    { label: fav ? 'Remove from favorites' : 'Favorite', act:() => { if (fav) S.star = S.star.filter(x => x!==k); else S.star.push(k); save(); renderFxStep(); renderShows(); } },
+    { label: hid ? 'Show it again' : "Hide, I won't use it", act:() => { if (hid) S.hideFx = S.hideFx.filter(x => x!==k); else S.hideFx.push(k); save(); renderFxStep(); toast(hid ? `${lab} is back` : `${lab} hidden. Find it under Hidden.`); } },
+  ];
+  if (t) items.push({ head:`Use it for ${t.name} and add to a show` }, ...showItems(t.id, () => { setTrig(t.id, 'effect', k); }));
+  openPop(btn, items);
+}
+function sndMenu(btn, k){
+  const hid = S.hideSnd.includes(k), t = trig(ED.tg);
+  const items = [{ label: hid ? 'Show it again' : "Hide, I won't use it", act:() => { if (hid) S.hideSnd = S.hideSnd.filter(x => x!==k); else S.hideSnd.push(k); save(); renderSounds(); toast(hid ? `${sndName(k)} is back` : `${sndName(k)} hidden. Find it under Hidden.`); } }];
+  if (t) items.push({ head:`Use it for ${t.name} and add to a show` }, ...showItems(t.id, () => setTrig(t.id, 'snd', k)));
+  openPop(btn, items);
+}
+let lastDel = null;
+function delMove(id){
+  const i = S.custom.findIndex(c => c.id===id); if (i<0) return;
+  lastDel = { c:S.custom[i], i }; S.custom.splice(i, 1); save();
+  if (ED.tg===id) ED.open = false; renderRx(); renderShows();
+  $('rxMsg').innerHTML = `${esc(lastDel.c.name)} deleted. <button class="link" data-undel="1">Undo</button>`;
+}
+function removeBuilt(id){
+  if (!S.off.includes(id)) S.off.push(id); save();
+  if (ED.tg===id) ED.open = false; renderRx(); renderShows();
+  $('rxMsg').innerHTML = `${esc(trig(id)?.name || '')} removed. <button class="link" data-unoff="${esc(id)}">Undo</button>`;
+}
+
+$('rxNew').onclick = () => openEd('', 0, true);
+$('rxFace').onclick = () => { S.face = true; save(); syncControls(); renderRx(); renderShows(); if (camState==='on') loadFace(); };
+$('edClose').onclick = closeEd;
+$('edBack').onclick = () => { if (ED.step) { ED.step--; renderEd(); } else closeEd(); };
+$('edNext').onclick = () => { if (!ED.tg) return; if (ED.step < 2) { ED.step++; renderEd(); document.querySelector('.side').scrollTop = 0; } else closeEd(); };
+$('fFeel').addEventListener('change', e => { ED.feel = e.target.value; renderFxStep(); });
+$('rxEd').addEventListener('input', e => { const t = e.target; if (t.dataset.cname) { const c = S.custom.find(x => x.id===t.dataset.cname); if (c) { c.name = t.value.trim() || c.name; save(); $('edTitle').textContent = c.name; } } });
+$('rxEd').addEventListener('change', e => { if (e.target.dataset.cname) renderEd(); });
+$('app').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.open) { openEd(d.open, 1); return; }
+  if (d.rtest) { const t = trig(d.rtest); if (t) fire(t.effect, null, t.snd); return; }
+  if (d.rmenu) { rowMenu(b, d.rmenu); return; }
+  if (d.step) { ED.step = +d.step; renderEd(); return; }
+  if (d.tcat) { ED.tcat = d.tcat; renderTrigStep(); return; }
+  if (d.tpick) { pickTrig(d.tpick); return; }
+  if (d.rec) { ED.rec = true; renderTrigStep(); $('recBox').scrollIntoView({ block:'nearest' }); $('poseName').focus(); return; }
+  if (d.fcat) { ED.fcat = d.fcat; renderFxStep(); return; }
+  if (d.fpick) { setTrig(ED.tg, 'effect', d.fpick); renderEd(); if (d.fpick!=='none') fire(d.fpick, null, 'none'); return; }
+  if (d.fmenu) { fxMenu(b, d.fmenu); return; }
+  if (d.smenu) { sndMenu(b, d.smenu); return; }
+  if (d.bgsw !== undefined) { const k = trig(ED.tg)?.effect; if (!EFFECTS[k] || k==='none') return; if (d.bgsw) S.bg[k] = { c:d.bgsw, a: S.bg[k]?.a > 0 ? S.bg[k].a : 0.45 }; else delete S.bg[k]; save(); renderFxStep(); if (d.bgsw) fire(k, null, 'none'); return; }
+  if (d.undel && lastDel) { S.custom.splice(lastDel.i, 0, lastDel.c); lastDel = null; save(); $('rxMsg').textContent = ''; renderRx(); renderShows(); return; }
+  if (d.unoff) { S.off = S.off.filter(x => x!==d.unoff); save(); $('rxMsg').textContent = ''; renderRx(); renderShows(); return; }
+  if (d.goset) { showTab('settings'); const h = $(d.goset); if (h) h.scrollIntoView({ block:'start' }); return; }
+});
+
+// ---------- your colors: the same reactions in your brand colors ----------
+const HEX = /^#[0-9a-fA-F]{6}$/;
+function curPal(){ return S.brand?.on && S.brand.c.every(c => HEX.test(c)) ? S.brand.c.map(c => c.toUpperCase()) : null; }
+function mixHex(a, b){ const p = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round((v + y[i])/2).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function palMap(pal){
+  if (!Array.isArray(pal) || pal.length!==3 || !pal.every(c => HEX.test(c))) return null;
+  const [a, b, c] = pal.map(x => x.toUpperCase());
+  return { '#22E4F2':a, '#FF3EA5':b, '#FFE14D':c, '#9B6BFF':mixHex(a, b), '#C6FF3D':mixHex(b, c) };
+}
+const BRAND_PV = ['balloons','confetti','fireworks','lights'];
+function renderBrand(){
+  const on = !!S.brand.on;
+  document.querySelectorAll('input[name=brandOn]').forEach(r => r.checked = r.value===(on ? '1' : '0'));
+  $('brandBox').classList.toggle('off', !on);
+  document.querySelectorAll('[data-bc]').forEach(inp => { const c = S.brand.c[+inp.dataset.bc]; inp.value = c.toLowerCase(); inp.nextElementSibling ? 0 : 0; inp.parentElement.querySelector('code').textContent = c.toUpperCase(); });
+  $('brandPv').innerHTML = BRAND_PV.map(e => `<figure>${thumbHtml(e)}<figcaption>${esc(EFFECTS[e].label)}</figcaption></figure>`).join('');
+}
+function brandChanged(){ save(); renderBrand(); if (ED.open) renderEd(); else renderRx(); }
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name==='brandOn') { S.brand.on = t.value==='1'; brandChanged(); if (S.brand.on) fire('confetti', null, 'none'); }
+  if (t.dataset.bc !== undefined && HEX.test(t.value)) { S.brand.c[+t.dataset.bc] = t.value.toUpperCase(); S.brand.on = true; brandChanged(); fire('confetti', null, 'none'); }
+});
+document.addEventListener('input', e => { const t = e.target; if (t.dataset.bc !== undefined) t.parentElement.querySelector('code').textContent = t.value.toUpperCase(); });
+$('logoBtn').onclick = () => $('logoFile').click();
+$('logoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const img = await createImageBitmap(f), c = document.createElement('canvas'); c.width = c.height = 80;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 80, 80);
+    const px = g.getImageData(0, 0, 80, 80).data, buckets = {};
+    for (let i=0;i<px.length;i+=4) {
+      const [r, gg, b, a] = [px[i], px[i+1], px[i+2], px[i+3]]; if (a < 200) continue;
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx < 40 || (mn > 225) || mx - mn < 40) continue;
+      const k = (r>>4)+'-'+(gg>>4)+'-'+(b>>4); const o = buckets[k] ||= { n:0, r:0, g:0, b:0 }; o.n++; o.r += r; o.g += gg; o.b += b;
+    }
+    const cols = Object.values(buckets).sort((a, b) => b.n - a.n).map(o => [o.r/o.n, o.g/o.n, o.b/o.n]);
+    const picked = [];
+    for (const c2 of cols) if (picked.every(p => Math.hypot(p[0]-c2[0], p[1]-c2[1], p[2]-c2[2]) > 90)) { picked.push(c2); if (picked.length===3) break; }
+    if (!picked.length) { $('brandMsg').textContent = "Couldn't find bright colors in that picture. Pick them by hand."; return; }
+    const hex = c2 => '#' + c2.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    picked.forEach((c2, i) => S.brand.c[i] = hex(c2));
+    S.brand.on = true; brandChanged(); fire('confetti', null, 'none');
+    $('brandMsg').textContent = picked.length===3 ? 'Colors taken from your logo. Change any of them by hand.' : `Found ${picked.length} color${picked.length===1?'':'s'} in your logo. Pick the rest by hand.`;
+  } catch { $('brandMsg').textContent = "Couldn't read that picture. Try a PNG or JPG."; }
+});
+
 
 function syncControls(){
   $('hold').value = S.hold; $('holdV').textContent = (S.hold/1000).toFixed(2)+' s';
@@ -609,7 +1007,7 @@ function syncControls(){
   $('vol').value = S.vol; $('volV').textContent = Math.round(S.vol*100)+'%';
   $('sndBox').classList.toggle('off', !S.sound);
   $('cam').classList.toggle('mirror', S.mirror);
-  $('poseFx').innerHTML = fxOptions($('poseFx').value || 'stars');
+  renderBrand();
 }
 
 document.addEventListener('change', e => {
@@ -638,7 +1036,7 @@ document.addEventListener('click', e => {
   if (b.dataset.test) fire(S.map[b.dataset.test], null, S.snd[b.dataset.test]);
   if (b.dataset.ctest) { const c = S.custom.find(c=>c.id===b.dataset.ctest); if (c) fire(c.effect, null, c.snd); }
   if (b.dataset.try) fire(b.dataset.try);
-  if (b.dataset.gdel) { S.off.push(b.dataset.gdel); save(); renderGestures(); }
+  if (b.dataset.gdel) { if (ED.open) ED.open = false; removeBuilt(b.dataset.gdel); }
   if (b.dataset.take) addTake(b.dataset.take);
   if (b.dataset.ren) {
     const c = S.custom.find(x => x.id===b.dataset.ren); if (!c) return;
@@ -653,7 +1051,7 @@ document.addEventListener('click', e => {
   if (b.dataset.gotab) showTab(b.dataset.gotab);
   if (b.dataset.star) { const k = b.dataset.star, i = S.star.indexOf(k); if (i<0) S.star.push(k); else S.star.splice(i,1); save(); renderTryAll(); renderGestures(); renderCustom(); syncControls(); renderShows(); }
   if (b.dataset.gback) { S.off = []; save(); renderGestures(); }
-  if (b.dataset.del) { S.custom = S.custom.filter(c=>c.id!==b.dataset.del); save(); renderCustom(); }
+  if (b.dataset.del) { if (ED.open) ED.open = false; delMove(b.dataset.del); }
 });
 
 // ---------- reordering (drag the handle, or focus it and use the arrow keys) ----------
@@ -700,7 +1098,7 @@ addEventListener('keydown', e => {
 
 // ---------- settings copy ----------
 $('copyBtn').onclick = async () => {
-  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, star:S.star, sstar:S.sstar, shows:S.shows, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, custom:S.custom, hold:S.hold, strict:S.strict, track:S.track, clapMic:S.clapMic, size:S.size, mirror:S.mirror});
+  const txt = JSON.stringify({face:S.face, map:S.map, snd:S.snd, off:S.off, gOrder:S.gOrder, sound:S.sound, vol:S.vol, star:S.star, sstar:S.sstar, shows:S.shows, fxSnd:S.fxSnd, bg:S.bg, myFx:S.myFx, hideFx:S.hideFx, hideSnd:S.hideSnd, brand:S.brand, custom:S.custom, hold:S.hold, strict:S.strict, track:S.track, clapMic:S.clapMic, size:S.size, mirror:S.mirror});
   $('io').value = txt;
   try { await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
   catch { $('io').select(); $('copyBtn').textContent = 'Select all and copy'; }
@@ -713,7 +1111,7 @@ $('loadBtn').onclick = () => {
     d.custom = d.custom.filter(c => c && typeof c.name==='string' && (Array.isArray(c.samples) || (c.m && (Array.isArray(c.pts) || Array.isArray(c.ptsA) || Array.isArray(c.devs)))) && EFFECTS[c.effect]);
     if (!d.snd || typeof d.snd!=='object') d.snd = {};
     if (!Array.isArray(d.off)) d.off = [];
-    Object.assign(S, d); if (!Array.isArray(S.myFx)) S.myFx = []; if (!S.bg || typeof S.bg!=='object') S.bg = {}; if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {}; regMyFx(); save(); renderGestures(); renderCustom(); renderTryAll(); renderSounds(); syncControls(); pubMyFxAll();
+    Object.assign(S, d); if (!Array.isArray(S.myFx)) S.myFx = []; if (!S.bg || typeof S.bg!=='object') S.bg = {}; if (!S.fxSnd || typeof S.fxSnd!=='object') S.fxSnd = {}; if (!Array.isArray(S.hideFx)) S.hideFx = []; if (!Array.isArray(S.hideSnd)) S.hideSnd = []; if (!S.brand || !Array.isArray(S.brand.c) || S.brand.c.length!==3) S.brand = { on:false, c:['#2F6BFF','#FF8A3D','#FFFFFF'] }; regMyFx(); save(); renderRx(); renderMyList(); renderShows(); syncControls(); pubMyFxAll();
     $('loadBtn').textContent = 'Loaded!';
   } catch { $('loadBtn').textContent = 'That text did not load. Copy it again.'; }
   setTimeout(()=>$('loadBtn').textContent='Load pasted settings', 2500);
@@ -1198,7 +1596,8 @@ const bigWanted = () => false;
 
 // Tabs
 function showTab(t){
-  if (!document.querySelector(`[data-pane="${t}"]`)) t = 'gestures';
+  t = ({ gestures:'reactions', moves:'reactions', sounds:'reactions', setup:'settings' })[t] || t;
+  if (!document.querySelector(`[data-pane="${t}"]`)) t = 'reactions';
   S.tab = t; save();
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===t ? 'true' : 'false'));
   document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
@@ -1286,27 +1685,30 @@ $('recBtn').onclick = async () => {
   const name = $('poseName').value.trim() || `${mv ? 'Movement' : 'Pose'} ${S.custom.length+1}`;
   const got = await capture(mv, dur, $('recBtn'), $('recFace').checked);
   if (got.err) { $('recMsg').textContent = got.err; return; }
-  const c = Object.assign({ id:'c'+Date.now().toString(36), name, effect:$('poseFx').value, snd:'auto', more:[], pts:[], samples:[] }, got);
-  S.custom.push(c); save(); renderCustom(); $('poseName').value = '';
+  const prev = ED.isNew ? null : trig(ED.tg);
+  const c = Object.assign({ id:'c'+Date.now().toString(36), name, effect: prev && EFFECTS[prev.effect] ? prev.effect : 'stars', snd:'auto', more:[], pts:[], samples:[] }, got);
+  S.custom.push(c); save(); $('poseName').value = '';
   saved(`${kindOf(c)[0].toUpperCase()+kindOf(c).slice(1)} saved! Add another take to help it learn your variations.`);
+  openEd(c.id, 1, true); renderShows(); toast(`${c.name} saved. Now pick what it shows.`);
 };
 // Another take of the same move: different angles, speeds or hands make matching more reliable.
 async function addTake(id){
   const c = S.custom.find(x => x.id===id); if (!c) return;
-  if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; showTab('moves'); return; }
-  showTab('moves'); $('recMsg').textContent = `New take of ${c.name}.`;
+  if (!ED.open || ED.tg!==id) openEd(id, 0); ED.step = 0; ED.rec = true; renderEd();
+  if (camState !== 'on') { $('recMsg').textContent = 'Start the camera first.'; return; }
+  $('recMsg').textContent = `New take of ${c.name}.`;
   const got = await capture(!!c.m, c.m ? c.dur : 1000, $('recBtn'), false);
   if (got.err) { $('recMsg').textContent = got.err; return; }
   if (kindOf(got) !== kindOf(c)) { $('recMsg').textContent = `That take looked like a ${kindOf(got)}, but ${c.name} is a ${kindOf(c)}. Try again.`; return; }
   if (!c.m) c.samples = [...c.samples, ...got.samples].slice(-36);
   else { c.more = [...(c.more||[]), got].slice(-5); }
-  save(); renderCustom();
+  save(); renderEd();
   saved(`Take ${takeCount(c)} saved for ${c.name}!`);
 }
 const takeCount = c => c.m ? 1 + (c.more||[]).length : Math.ceil(c.samples.length/12);
 
 // ---------- effects ----------
-const cv = $('fx'), ctx = cv.getContext('2d');
+const cv = $('fx'); let ctx = cv.getContext('2d'); let SNAP = false;
 let W = 0, H = 0, DPR = 1, parts = [], stickers = [], animating = false;
 function resize(){
   DPR = Math.min(2, devicePixelRatio||1);
@@ -1327,11 +1729,11 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 function fire(effect, pos, sndChoice){
   if (!effect || effect==='none' || !EFFECTS[effect]) return;
   const snd = S.sound ? sndFor(effect, sndChoice) : 'none';
-  const ex = { size:S.size, bg: bgOf(effect), x: EFFECTS[effect].my ? { url:EFFECTS[effect].my.url, kind:EFFECTS[effect].my.kind, where:EFFECTS[effect].my.where, scale:EFFECTS[effect].my.scale||1 } : null };
+  const ex = { size:S.size, pal: curPal(), bg: bgOf(effect), x: EFFECTS[effect].my ? { url:EFFECTS[effect].my.url, kind:EFFECTS[effect].my.kind, where:EFFECTS[effect].my.where, scale:EFFECTS[effect].my.scale||1 } : null };
   play(effect, pos, ex);
   // On the camera page, sound plays on the stream. "Also play sounds here" lets you hear it too.
   if (snd!=='none' && (!LOCAL || S.hearHere)) sfx(snd, S.vol);
-  if (LOCAL && !OVERLAY && !S.hidden) send({ effect, pos: pos || null, snd, vol: S.vol, size: S.size, bg: ex.bg, x: ex.x });
+  if (LOCAL && !OVERLAY && !S.hidden) send({ effect, pos: pos || null, snd, vol: S.vol, size: S.size, bg: ex.bg, x: ex.x, pal: ex.pal });
 }
 // Chrome and Ecamm meet on a free public message relay (MQTT over WebSocket) on a private channel.
 // Two relays are used at once so one being down does not stop reactions.
@@ -1401,7 +1803,8 @@ function play(effect, pos, ex = {}){
   if (!effect || effect==='none' || (!EFFECTS[effect] && effect!=='ready' && !my)) return;
   const k = (isFinite(ex.size) && ex.size>0 ? Math.min(2, +ex.size) : S.size) * Math.min(W,H)/720;
   const p = pos ? { x:pos.x*W, y:pos.y*H } : { x:W/2, y:H*0.55 };
-  const add = o => parts.push(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1, life:4 }, o));
+  const PM = palMap(ex.pal !== undefined ? ex.pal : (OVERLAY ? null : curPal()));
+  const add = o => { if (PM) { if (o.c && PM[o.c]) o.c = PM[o.c]; if (o.cols) o.cols = o.cols.map(c => PM[c] || c); } parts.push(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1, life:4 }, o)); };
   // Optional see-through color under the reaction (set per reaction in the Reactions tab).
   const bg = ex.bg || (OVERLAY ? null : bgOf(effect));
   if (bg && /^#[0-9a-fA-F]{6}$/.test(bg.c) && bg.a > 0) { parts = parts.filter(o => o.kind!=='tint'); parts.unshift(Object.assign({ t:0, rot:0, vr:0, vx:0, vy:0, g:0, drag:1 }, { kind:'tint', c:bg.c, a:Math.min(0.9, +bg.a), life: my?.kind==='video' ? 6 : (TINT_DUR[effect] || 4) })); }
@@ -1462,12 +1865,21 @@ function play(effect, pos, ex = {}){
   if (effect==='spotlight') { add({ kind:'spot', x:hx, y:hy, r:200*k, life:2.6, spot:1 }); for (let i=0;i<10;i++){ const a=i/10*Math.PI*2; add({ kind:'twinkle', x:hx+Math.cos(a)*170*k, y:hy+Math.sin(a)*170*k, r:R(10,18)*k, c:pick(COL), life:1.4, delay:0.3+i*0.06 }); } }
   if (effect==='snow') for (let i=0;i<160;i++) add({ kind:'flake', x:R(0,W), y:-R(0,H), vx:0, vy:R(50,130)*k, r:R(3,8)*k, c:pick(['#F5F5F7','#F5F5F7','#22E4F2']), sway:R(0,6), life:8, spot:1 });
   if (effect==='bubbles') for (let i=0;i<40;i++) add({ kind:'bubble', x:R(0,W), y:H+R(20,400)*k, vx:0, vy:-R(80,170)*k, r:R(14,42)*k, c:pick(['#22E4F2','#FF3EA5','#C6FF3D','#9B6BFF']), sway:R(0,6), life:R(3.5,6), spot:1 });
+  // Added December 2026
+  if (effect==='starrain') for (let i=0;i<46;i++) add({ kind:'star', x:R(0,W), y:-R(10,H*0.9), vx:R(-40,40)*k, vy:R(220,420)*k, r:R(10,20)*k, c:pick(COL), vr:R(-3,3), life:4.5, spot:1 });
+  if (effect==='clapburst') { for (let i=0;i<3;i++) add({ kind:'ring', x:p.x, y:p.y, r:12*k, c:COL[i], life:0.7, delay:i*0.1, grow:260*k, lw:7*k }); for (let i=0;i<18;i++){ const a=i/18*Math.PI*2; add({ kind:'ray', a, d:40*k, sp:520*k, len:46*k, x:p.x, y:p.y, c:COL[i%5], lw:7*k, life:0.55 }); } for (let i=0;i<12;i++){ const a=R(0,Math.PI*2), sp=R(250,520)*k; add({ kind:'star', x:p.x, y:p.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, drag:0.93, r:R(10,18)*k, c:pick(COL), vr:R(-4,4), life:1.3, delay:0.1 }); } }
+  if (effect==='rainbow') { add({ kind:'rainbow', x:W/2, y:H*0.98, r:Math.min(W*0.46, H*0.8), lw:Math.min(W,H)*0.045, cols:['#FF3EA5','#FFE14D','#C6FF3D','#22E4F2','#9B6BFF'], life:3.6, spot:1 }); for (let i=0;i<24;i++) add({ kind:'twinkle', x:R(0.1,0.9)*W, y:R(0.1,0.7)*H, r:R(8,16)*k, c:pick(COL), life:R(0.8,1.4), delay:R(0.4,2.2), spot:1 }); }
+  if (effect==='petals') for (let i=0;i<60;i++) add({ kind:'petal', x:R(0,W), y:-R(10,H), vx:R(-40,40)*k, vy:R(70,150)*k, r:R(10,18)*k, c:pick(['#FF3EA5','#FF3EA5','#FFE14D','#9B6BFF']), sway:R(0,6), vr:R(-2.5,2.5), rot:R(0,6), life:7, spot:1 });
+  if (effect==='trophy') { add({ kind:'trophy', x:hx, y:Math.max(hy-70*k, 120*k), r:80*k, c:'#FFE14D', life:2.6 }); for (let i=0;i<16;i++){ const a=R(-Math.PI,0), sp=R(250,560)*k; add({ kind:'star', x:hx, y:Math.max(hy-110*k, 80*k), vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, g:500*k, drag:0.96, r:R(9,16)*k, c:pick(COL), vr:R(-4,4), life:1.8, delay:0.25 }); } }
+  if (effect==='lights') add({ kind:'bulbs', x:0, y:0, k, cols:COL.slice(), life:4.6, spot:1 });
+  if (effect==='disco') { add({ kind:'disco', x:W/2, y:H*0.24, r:Math.min(W,H)*0.12, cols:COL.slice(), life:4.6, spot:1 }); for (let i=0;i<60;i++) add({ kind:'twinkle', x:R(0,W), y:R(0.3,1)*H, r:R(10,22)*k, c:pick(COL), life:R(0.5,1.1), delay:R(0.2,4), spot:1 }); }
+  if (effect==='planes') for (let i=0;i<9;i++) add({ kind:'plane', x:-R(40,500)*k, y:R(0.12,0.85)*H, vx:R(300,480)*k, amp:R(20,60)*k, ph:R(0,6), r:R(22,32)*k, c:pick(COL), life:5.5, spot:1 });
   if (!animating) { animating = true; last = performance.now(); requestAnimationFrame(tick); }
 }
 
 let last = 0;
 // How long the background stays for each reaction (seconds). Anything else: 4.
-const TINT_DUR = { rain:3.4, snow:7, bubbles:5.5, balloons:5.5, kisses:4.5, money:4.5, meteors:3.5, lasers:3.5, fireworks:3.5, cannons:3.5, streamers:4, flames:3.5, redalert:3.5, lightning:2.5, sparkles:4.5, zoomlines:2.5 };
+const TINT_DUR = { starrain:4.5, petals:6, lights:4.5, disco:4.5, planes:5, rainbow:3.6, rain:3.4, snow:7, bubbles:5.5, balloons:5.5, kisses:4.5, money:4.5, meteors:3.5, lasers:3.5, fireworks:3.5, cannons:3.5, streamers:4, flames:3.5, redalert:3.5, lightning:2.5, sparkles:4.5, zoomlines:2.5 };
 const BG_COLORS = [['','None'],['#0A0A0A','Dark'],['#0B1A3A','Night blue'],['#2A0F4F','Purple'],['#5A0A14','Red'],['#7A0F4A','Pink'],['#5A4500','Gold'],['#FFFFFF','White']];
 const bgOf = e => { const b = S.bg?.[e]; return b && b.c && b.a > 0 ? { c:b.c, a:b.a } : null; };
 // Uploaded reactions are loaded once and kept.
@@ -1756,6 +2168,47 @@ function tick(now){
     } else if (o.kind==='flake') {
       ctx.beginPath(); ctx.arc(o.x+sx, o.y, o.r, 0, 7); ctx.fill();
       if (o.y > H+20) o.y = -10;
+    } else if (o.kind==='petal') {
+      ctx.save(); ctx.translate(o.x+sx, o.y); ctx.rotate(o.rot); ctx.scale(1, 0.6+0.4*Math.abs(Math.cos(o.t*2+o.sway))); ctx.beginPath(); ctx.ellipse(0, 0, o.r, o.r*0.55, 0, 0, 7); ctx.fill(); ctx.restore();
+    } else if (o.kind==='rainbow') {
+      const u = still ? 1 : Math.min(1, o.t/0.9), e = 1-(1-u)**3;
+      ctx.lineCap = 'butt';
+      o.cols.forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = o.lw; ctx.beginPath(); ctx.arc(o.x, o.y, o.r - i*o.lw, Math.PI, Math.PI + Math.PI*e); ctx.stroke(); });
+      ctx.lineCap = 'round';
+    } else if (o.kind==='trophy') {
+      const u = o.t, sc = still ? 1 : u<0.35 ? 1.12*(1-(1-u/0.35)**3) : 1 + Math.max(0, Math.sin((u-0.35)*Math.PI*2.4))*0.08, r = o.r;
+      ctx.save(); ctx.translate(o.x, o.y); ctx.scale(sc, sc); ctx.lineWidth = Math.max(3, r*0.06); ctx.strokeStyle = '#0A0A0A';
+      ctx.beginPath(); ctx.arc(-r*0.62, -r*0.42, r*0.3, Math.PI*0.5, Math.PI*1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(r*0.62, -r*0.42, r*0.3, -Math.PI*0.5, Math.PI*0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r*0.62, -r*0.8); ctx.lineTo(r*0.62, -r*0.8); ctx.quadraticCurveTo(r*0.6, r*0.05, 0, r*0.15); ctx.quadraticCurveTo(-r*0.6, r*0.05, -r*0.62, -r*0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      rrect(-r*0.12, r*0.12, r*0.24, r*0.36, 4); ctx.fill(); ctx.stroke(); rrect(-r*0.42, r*0.46, r*0.84, r*0.22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-r*0.3, -r*0.45, r*0.07, r*0.22, 0.2, 0, 7); ctx.fill();
+      ctx.restore();
+    } else if (o.kind==='bulbs') {
+      const n = Math.max(10, Math.round(W/70)), sag = 60*o.k, br = Math.max(7, 13*o.k), step = Math.floor(o.t*5);
+      ctx.save(); ctx.globalAlpha *= Math.min(1, o.t*4);
+      for (const top of [true, false]) {
+        const y0 = top ? 14*o.k : H - 14*o.k, dir = top ? 1 : -1;
+        ctx.strokeStyle = '#F5F5F7'; ctx.lineWidth = 2; ctx.beginPath();
+        for (let j=0;j<=40;j++){ const x = j/40*W, y = y0 + dir*Math.sin(Math.PI*j/40)*sag; j ? ctx.lineTo(x,y) : ctx.moveTo(x,y); } ctx.stroke();
+        for (let j=0;j<n;j++){ const f = (j+0.5)/n, x = f*W, y = y0 + dir*(Math.sin(Math.PI*f)*sag + br*1.2), on = (j + step) % 2 === 0;
+          ctx.fillStyle = o.cols[(j + (top?0:2)) % o.cols.length]; ctx.globalAlpha = Math.min(1, o.t*4) * (on ? 1 : 0.35) * Math.min(1, (o.life-o.t)/0.5);
+          ctx.beginPath(); ctx.ellipse(x, y, br*0.75, br, 0, 0, 7); ctx.fill(); }
+      }
+      ctx.restore();
+    } else if (o.kind==='disco') {
+      const r = o.r, drop = still ? 1 : Math.min(1, o.t/0.6), cy = -r + (o.y + r)*(1-(1-drop)**3);
+      ctx.strokeStyle = '#F5F5F7'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o.x, 0); ctx.lineTo(o.x, cy - r); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.arc(o.x, cy, r, 0, 7); ctx.clip();
+      ctx.fillStyle = '#222226'; ctx.fillRect(o.x-r, cy-r, r*2, r*2);
+      const tile = r/4, spin = Math.floor(o.t*8);
+      for (let gy=-4; gy<4; gy++) for (let gx=-5; gx<5; gx++){ const q = (gx + gy*3 + spin) % 7; ctx.fillStyle = q===0 ? '#F5F5F7' : o.cols[((gx*7+gy*3+spin) % o.cols.length + o.cols.length) % o.cols.length]; ctx.globalAlpha = 0.9; ctx.fillRect(o.x + gx*tile + 1, cy + gy*tile + 1, tile-2, tile-2); }
+      ctx.restore(); ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, cy, r, 0, 7); ctx.stroke();
+    } else if (o.kind==='plane') {
+      const y = o.y + Math.sin(o.t*3 + o.ph)*o.amp, a = Math.cos(o.t*3 + o.ph)*0.25, r = o.r;
+      ctx.save(); ctx.translate(o.x, y); ctx.rotate(a); ctx.strokeStyle = '#0A0A0A'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r, -r*0.62); ctx.lineTo(-r*0.45, 0); ctx.lineTo(-r, r*0.62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r*0.45, 0); ctx.stroke(); ctx.restore();
+      if (o.x > W + 80) return false;
     } else if (o.kind==='bubble') {
       const x = o.x+sx; ctx.strokeStyle = o.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, o.y, o.r, 0, 7); ctx.stroke();
       ctx.strokeStyle = '#F5F5F7'; ctx.beginPath(); ctx.arc(x, o.y, o.r*0.7, Math.PI*1.15, Math.PI*1.45); ctx.stroke();
@@ -1782,6 +2235,7 @@ function tick(now){
     return true;
   });
   ctx.globalAlpha = 1;
+  if (SNAP) return;
   if (parts.length || stickers.length) requestAnimationFrame(tick); else { animating = false; ctx.clearRect(0,0,W,H); }
 }
 
@@ -1975,16 +2429,9 @@ function listenDeck(){
 }
 
 // ---------- Sounds tab: hear every sound and pick it in one place ----------
-let sCat = 'all', sTgt = '';
-function sTargets(){
-  const t = [];
-  for (const [id, name] of orderedGestures()) if (!S.off.includes(id)) t.push(['g:'+id, name, 'Gestures']);
-  if (S.face) for (const [id, name] of FACES) if (!S.off.includes(id)) t.push(['g:'+id, name, 'Face']);
-  for (const c of S.custom) t.push(['c:'+c.id, c.name, 'My moves']);
-  for (const x of S.myFx) t.push(['f:x:'+x.id, x.name, 'Reactions (their matching sound)']);
-  for (const [, list] of FX_GROUPS) for (const [k, l] of list) t.push(['f:'+k, l, 'Reactions (their matching sound)']);
-  return t;
-}
+let sCat = 'all';
+const sTgOf = () => { const t = trig(ED.tg); return t ? (t.c ? 'c:'+t.id : 'g:'+t.id) : ''; };
+let sTgt = '';
 function sGet(tg){
   const [k, id] = [tg.slice(0,1), tg.slice(2)];
   if (k==='g') return S.snd[id] || 'auto';
@@ -1996,38 +2443,34 @@ function sSet(tg, v){
   if (k==='g') S.snd[id] = v;
   if (k==='c') { const c = S.custom.find(c=>c.id===id); if (c) c.snd = v; }
   if (k==='f') { if (v==='auto') delete S.fxSnd[id]; else S.fxSnd[id] = v; }
-  save(); renderGestures(); renderCustom();
+  save(); if (ED.open) renderEd(); else renderRx();
 }
 const sEffectOf = tg => { const [k, id] = [tg.slice(0,1), tg.slice(2)]; return k==='f' ? id : k==='g' ? S.map[id] : S.custom.find(c=>c.id===id)?.effect; };
 function renderSounds(keepFocus){
-  const t = sTargets(); if (!t.some(x => x[0]===sTgt)) sTgt = t[0]?.[0] || '';
-  let gs = '', last = '';
-  for (const [k, name, g] of t) { if (g!==last) { if (last) gs += '</optgroup>'; gs += `<optgroup label="${esc(g)}">`; last = g; } gs += opt(k, name, sTgt); }
-  $('sTarget').innerHTML = gs + (last ? '</optgroup>' : '');
-  const cur = sGet(sTgt) || 'auto', fx = sEffectOf(sTgt);
-  const real = cur==='auto' ? fxSnd(fx) : cur;
-  $('sNow').innerHTML = sTgt.startsWith('f:') ? `Plays with any gesture or move that uses this reaction and is set to Matching sound. Now: <b>${esc(cur==='auto' ? sndName(EFFECTS[fx]?.snd || 'none')+' (built in)' : sndName(cur))}</b>`
-    : `Reaction: <b>${esc(EFFECTS[fx]?.label || 'Nothing')}</b>. Sound now: <b>${esc(cur==='auto' ? 'Matching sound ('+sndName(real)+')' : sndName(cur))}</b>`;
-  const cats = [['all','All'], ...(S.sstar.length ? [['fav','Favorites']] : []), ...(Object.keys(USND).length ? [['mine','Your sounds']] : []), ...SND_GROUPS.map(([g]) => [g, g])];
+  sTgt = sTgOf(); if (!sTgt) return;
+  const cur = sGet(sTgt) || 'auto';
+  const cats = [['all','All'], ...(S.sstar.length ? [['fav','Favorites']] : []), ...(Object.keys(USND).length ? [['mine','Your sounds']] : []), ...SND_GROUPS.map(([g]) => [g, g]), ...(S.hideSnd.length ? [['hidden', `Hidden (${S.hideSnd.length})`]] : [])];
   if (!cats.some(c => c[0]===sCat)) sCat = 'all';
   $('sCats').innerHTML = cats.map(([k, l]) => `<button class="small" data-scat="${esc(k)}" aria-pressed="${k===sCat}">${esc(l)}</button>`).join('');
   const q = $('sFind').value.trim().toLowerCase();
   const rows = [];
-  const item = (k, label, sub, extra='') => `<li tabindex="-1" data-s="${esc(k)}" class="${k===cur?'on':''}" role="option" aria-selected="${k===cur}"><button class="small icon" data-shear="${esc(k)}" aria-label="Play ${esc(label)}" tabindex="-1">${playIcon}</button><span class="nm">${esc(label)}${sub?`<small>${sub}</small>`:''}</span>${k==='auto'||k==='none' ? '<span></span>' : `<button class="small icon star" data-sstar="${esc(k)}" aria-pressed="${S.sstar.includes(k)}" aria-label="Favorite ${esc(label)}" tabindex="-1">${starIcon}</button>`}<button class="small use" data-suse="${esc(k)}" tabindex="-1">${k===cur?'&#10003; Picked':'Use'}</button>${extra}</li>`;
+  const item = (k, label, sub, extra='') => `<li tabindex="-1" data-s="${esc(k)}" class="${k===cur?'on':''}" role="option" aria-selected="${k===cur}"><button class="small icon" data-shear="${esc(k)}" aria-label="Play ${esc(label)}" tabindex="-1">${playIcon}</button><span class="nm">${esc(label)}${sub?`<small>${sub}</small>`:''}</span>${k==='auto'||k==='none' ? '<span></span>' : `<button class="small icon star" data-sstar="${esc(k)}" aria-pressed="${S.sstar.includes(k)}" aria-label="Favorite ${esc(label)}" tabindex="-1">${starIcon}</button>`}<button class="small use" data-suse="${esc(k)}" tabindex="-1">${k===cur?'&#10003; Picked':'Use'}</button>${k==='auto'||k==='none' ? '<span></span>' : `<button class="small icon more" data-smenu="${esc(k)}" aria-label="More for ${esc(label)}" aria-haspopup="menu" aria-expanded="false" tabindex="-1">${dotsIcon}</button>`}${extra}</li>`;
+  const vis = k => !S.hideSnd.includes(k);
   const hit = l => !q || l.toLowerCase().includes(q);
-  if (sCat==='all' && !q) { rows.push(item('auto', 'Matching sound', esc(sTgt.startsWith('f:') ? 'The built-in sound for this reaction' : 'Changes with the reaction')), item('none', 'No sound', '')); }
+  if (sCat==='hidden') { const l = S.hideSnd.filter(k => sndName(k)!=='No sound' && sndName(k)!=='Missing sound' && hit(sndName(k))); $('sList').innerHTML = l.map(k => item(k, sndName(k), 'Hidden')).join('') || '<li class="sg">Nothing hidden.</li>'; return; }
+  if (sCat==='all' && !q) { rows.push(item('auto', 'Matching sound', esc(sndName(fxSnd(EFFECTS[sEffectOf(sTgt)] ? sEffectOf(sTgt) : 'none')))), item('none', 'No sound', '')); }
   if ((sCat==='all' || sCat==='fav') && S.sstar.length) {
     const l = S.sstar.filter(k => sndName(k)!=='No sound' && sndName(k)!=='Missing sound' && hit(sndName(k)));
     if (l.length) rows.push('<li class="sg" aria-hidden="true">Favorites</li>', ...l.map(k => item(k, sndName(k), k.startsWith('u:') ? 'Your sound' : esc(SND_GROUP[k]||''))));
   }
   if (sCat==='fav') { $('sList').innerHTML = rows.join('') || '<li class="sg">Star a sound to add it here.</li>'; return; }
   if ((sCat==='all' || sCat==='mine') && Object.keys(USND).length) {
-    const l = Object.entries(USND).filter(([, u]) => hit(u.name));
+    const l = Object.entries(USND).filter(([id, u]) => hit(u.name) && vis('u:'+id));
     if (l.length) rows.push('<li class="sg" aria-hidden="true">Your sounds</li>', ...l.map(([id, u]) => item('u:'+id, u.name, `${u.secs ? u.secs+' s · ' : ''}<button class="link" data-uren="${id}">Rename</button> · <button class="link" data-udel="${id}">Delete</button>`)));
   }
   for (const [g, list] of SND_GROUPS) {
     if (sCat!=='all' && sCat!==g) continue;
-    const l = list.filter(([, lb]) => hit(lb)); if (!l.length) continue;
+    const l = list.filter(([k, lb]) => hit(lb) && vis(k)); if (!l.length) continue;
     rows.push(`<li class="sg" aria-hidden="true">${esc(g)}</li>`, ...l.map(([k, lb]) => item(k, lb, '')));
   }
   $('sList').innerHTML = rows.join('') || '<li class="sg">No sounds match that search.</li>';
@@ -2040,10 +2483,7 @@ function sPlay(k, li){
   $('sList').querySelectorAll('li.cur').forEach(x => x.classList.remove('cur'));
   if (li) { li.classList.add('cur'); $('sList').querySelectorAll('li[data-s]').forEach(x => x.tabIndex = -1); li.tabIndex = 0; }
 }
-function sUse(k){ sSet(sTgt, k); renderSounds(k); $('sMsg').textContent = `${sndName(k)} picked for ${$('sTarget').selectedOptions[0]?.textContent || 'it'}.`; }
-$('sTarget').addEventListener('change', e => { sTgt = e.target.value; renderSounds(); });
-const sStep = d => { const o = [...$('sTarget').options], i = o.findIndex(x => x.value===sTgt); const n = o[(i + d + o.length) % o.length]; if (n) { sTgt = n.value; renderSounds(); } };
-$('sPrev').onclick = () => sStep(-1); $('sNext').onclick = () => sStep(1);
+function sUse(k){ sSet(sTgt, k); renderSounds(k); $('sMsg').textContent = `${sndName(k)} picked for ${trig(ED.tg)?.name || 'it'}.`; }
 $('sFind').addEventListener('input', () => renderSounds());
 $('sCats').addEventListener('click', e => { const b = e.target.closest('[data-scat]'); if (b) { sCat = b.dataset.scat; renderSounds(); } });
 $('sList').addEventListener('click', e => {
@@ -2088,15 +2528,15 @@ $('sFile').addEventListener('change', async e => {
   $('sMsg').textContent = err || (added ? `Added ${added===1 ? USND[last.slice(2)].name : added+' sounds'}. Pick a reaction above and click Use. Sounds longer than ${U_MAX} seconds are cut to the first ${U_MAX}.` : '');
 });
 
-if (/[?&]lrtest\b/.test(location.search)) window.LR = { SOUNDS, sfx, fire, get S(){ return S; }, get USND(){ return USND; }, get parts(){ return parts; } };
+if (/[?&]lrtest\b/.test(location.search)) window.LR = { SOUNDS, sfx, fire, ED, thumbSrc, curPal, openEd, get S(){ return S; }, get USND(){ return USND; }, get parts(){ return parts; } };
 // ---------- boot ----------
 S.live = false;
 if (!OVERLAY) document.body.classList.add('app');
-renderGestures(); renderCustom(); renderTryAll(); renderSounds(); renderShows(); syncControls(); renderStatus(); recHelp();
+renderRx(); renderMyList(); renderShows(); syncControls(); renderStatus(); recHelp();
 if (CAN_UP) xKey().then(() => { renderDeck(); listenDeck(); });
 showTab(S.tab || 'gestures'); resize();
 $('hearRow').hidden = !LOCAL;
-if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each gesture plays the sound that matches its reaction. Pick sounds in the Sounds tab, or with the sound menu under each gesture.`;
+if (LOCAL) $('sndHelp').textContent = `Sounds play on ${DEST}. Each reaction plays its own sound. Pick sounds in step 3 when you change a reaction.`;
 if (HOSTED) {
   $('setupEcamm').remove(); $('setupHosted').hidden = false;
   $('camHelp').textContent = 'Pick your real webcam. A virtual camera from your streaming app also works, but it includes this overlay.';
